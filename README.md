@@ -32,6 +32,7 @@ https://raw.githubusercontent.com/Xraytest/exneo-useful-dsh-workshop/main/dsh-in
 - `dsh-orchestrator` 0.4.5：peer 由精确版本 `0.2.2-rc.5` 改为区间。
 - 其余为纯区间放宽：`dsh-free-search` 0.9.24、`dsh-session-title-context` 1.2.3、`dsh-user-keep-compaction` 1.1.1、`dsh-workspace-plugins` 1.0.1、`dsh-our-free-model` 2.9.3。
 - 0.3.0 的 `apply_patch` 默认跟随 `edit`、Office 工具改名 `document_*`、`list_agents` 返回结构变化、PTC 默认 scoped REPL 均不影响本仓库插件（无相关调用）。
+- **发布排除清单**：[`publish-exclude.txt`](publish-exclude.txt) 列出的文件（含部署凭据）在同步时一律不发布，仓库保留旧版；新增凭据文件请先登记到该清单。
 
 > **`link:` 与 `file:` 的区别（跨设备同步必读）**：`link:<目录>` 是符号链接，改源目录即刻生效；`file:<目录>` pnpm 会在 profile 的 `node_modules/` 里放**独立副本**——只改源目录不生效，必须两处都改或重装。带大体积素材的插件（历史收录过 eac-design-world 这类）尤其容易踩到（实测：改 vendor 无效果，postinstall 是在 node_modules 副本里跑的）。多设备同步时优先 `link:`。
 

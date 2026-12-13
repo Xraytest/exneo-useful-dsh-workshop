@@ -1,0 +1,5 @@
+# Paths that must never be published from the working copy.
+# They carry deployment credentials (Google OAuth client id/secret); the
+# repository keeps whatever version it already had instead of syncing these.
+plugins/dsh-our-free-model/src/subscriptions.js
+plugins/dsh-our-free-model/vendor/channel-pack/pack.js
