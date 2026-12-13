@@ -1,7 +1,7 @@
 {
   "name": "exneo-useful-dsh-workshop",
   "version": "1.0.0",
-  "description": "DSH 插件市场：32 个自研/整理插件的 monorepo（模型路由、会话管理、用量统计、权限审计、多设备网格、界面增强、工作箱、REA 逆向工程、插件自动更新），每个都是可直接 install_bundle 的 Cordis bundle。",
+  "description": "DSH 插件市场：42 个自研/整理插件的 monorepo（模型路由、会话管理、用量统计、权限审计、多设备网格、界面增强、工作箱、插件自动更新），每个都是可直接 install_bundle 的 Cordis bundle。",
   "license": "LGPL-3.0",
   "dsh": {
     "minVersion": ">=0.2.0-rc.1"
@@ -35,6 +35,28 @@
       "peers": []
     },
     {
+      "id": "dsh-auto-continue",
+      "path": "plugins/dsh-auto-continue",
+      "rowId": "auto-continue",
+      "version": "1.0.0",
+      "category": "session",
+      "description": "输出被 maxTokens 截断时自动续推：工作箱开关开启后，把「继续」作为用户消息投回同一会话（走 sessionController.prompt 公开链路，requestId 幂等）。",
+      "license": "MIT",
+      "hasClient": false,
+      "peers": []
+    },
+    {
+      "id": "@local/dsh-background-transparency",
+      "path": "plugins/dsh-background-transparency",
+      "rowId": "local-dsh-background-transparency",
+      "version": "1.0.1",
+      "category": "ui",
+      "description": "调整桌面壳工作区背景透明度（自定义 Windows 版 DSH 桌面壳）：设置页滑杆实时预览，配置随 profile 持久化。",
+      "license": "MIT",
+      "hasClient": true,
+      "peers": []
+    },
+    {
       "id": "dsh-bilibili",
       "path": "plugins/dsh-bilibili",
       "rowId": "bilibili-tools",
@@ -50,15 +72,44 @@
       ]
     },
     {
-      "id": "dsh-cordis-define-schema-fix",
-      "path": "plugins/dsh-schema-fix",
-      "rowId": "cordis-define-schema-fix",
-      "version": "1.0.0",
+      "id": "@dsh-external/dsh-blender-plugin",
+      "path": "plugins/dsh-blender-plugin",
+      "rowId": "dsh-blender-plugin",
+      "version": "2.6.2",
       "category": "tooling",
-      "description": "Cordis plugin: flattens union-typed (oneOf) tool parameters in the prompt assembly so the platform's tool-call converter delivers nested objects instead of strings.",
+      "description": "DSH × Blender 直连：15 个模型工具让 AI 直接驱动 Blender——视口/自定义视角、持久内核 Python、时间窗与帧序列观察、内环参数搜索、无头进程与热会话、作业层、事务回滚、配方库。",
+      "license": "BSD-3-Clause",
+      "hasClient": true,
+      "peers": [
+        "@deepseek-ai/dsh-llm@>=0.0.1-rc <2",
+        "@deepseek-ai/dsh-tools@>=0.0.1-rc <2",
+        "@deepseek-ai/cordis@>=4.0.0-rc <5",
+        "@deepseek-ai/schemastery@^3.18.0"
+      ]
+    },
+    {
+      "id": "dsh-change-undo",
+      "path": "plugins/dsh-change-undo",
+      "rowId": "change-undo",
+      "version": "0.1.0",
+      "category": "tooling",
+      "description": "回合结束的「改动文件」卡片一键撤销：把该回合touch 过的文件恢复到回合前内容，逐文件冲突拒绝，支持重做。",
       "license": "MIT",
-      "hasClient": false,
+      "hasClient": true,
       "peers": []
+    },
+    {
+      "id": "dsh-collapsible-models",
+      "path": "plugins/dsh-collapsible-models",
+      "rowId": "collapsible-models",
+      "version": "1.0.0",
+      "category": "ui",
+      "description": "模型选择页按供应商折叠/展开模型列表：持久记忆、搜索联动、一键全折叠/全展开。",
+      "license": "MIT",
+      "hasClient": true,
+      "peers": [
+        "@deepseek-ai/cordis@^4.0.0"
+      ]
     },
     {
       "id": "dsh-device-mesh",
@@ -106,6 +157,28 @@
       "description": "Cordis plugin: an unload_images model tool that drops the images in the agent's context from later model requests.",
       "license": "MIT",
       "hasClient": false,
+      "peers": []
+    },
+    {
+      "id": "dsh-inject-switch",
+      "path": "plugins/dsh-inject-switch",
+      "rowId": "inject-switch",
+      "version": "1.0.0",
+      "category": "tooling",
+      "description": "把 dsh-purge 的上下文注入开关搬进工作箱二级菜单：注入总开关、workspace-policy、cwd 勾选与代码补丁层实况。",
+      "license": "MIT",
+      "hasClient": false,
+      "peers": []
+    },
+    {
+      "id": "dsh-memory-hub",
+      "path": "plugins/dsh-memory-hub",
+      "rowId": "memory-hub",
+      "version": "1.0.0",
+      "category": "session",
+      "description": "工作区记忆中枢：资源台账 + 需求台账，append-only 落盘、每轮装配期重放，右侧边栏面板统一管理。",
+      "license": "MIT",
+      "hasClient": true,
       "peers": []
     },
     {
@@ -241,6 +314,28 @@
       "peers": []
     },
     {
+      "id": "dsh-cordis-define-schema-fix",
+      "path": "plugins/dsh-schema-fix",
+      "rowId": "cordis-define-schema-fix",
+      "version": "1.0.0",
+      "category": "tooling",
+      "description": "Cordis plugin: flattens union-typed (oneOf) tool parameters in the prompt assembly so the platform's tool-call converter delivers nested objects instead of strings.",
+      "license": "MIT",
+      "hasClient": false,
+      "peers": []
+    },
+    {
+      "id": "dsh-session-context",
+      "path": "plugins/dsh-session-context",
+      "rowId": "session-context",
+      "version": "0.2.5",
+      "category": "model",
+      "description": "会话级上下文窗口覆盖：在模型菜单右侧按会话选 200K/500K/1M 档位，与会话一起持久化。",
+      "license": "MIT",
+      "hasClient": true,
+      "peers": []
+    },
+    {
       "id": "dsh-session-done-notify",
       "path": "plugins/dsh-session-done-notify",
       "rowId": "session-done-notify",
@@ -269,6 +364,17 @@
       "version": "4.0.0",
       "category": "ui",
       "description": "会话悬浮球：Web UI 右下角一颗可拖动的半透明黑球，任何会话跑完时在球上方弹出会话名，点一下跳回该会话；透明度、尺寸与提示停留时长在「设置 → 会话悬浮球」里调。",
+      "license": "MIT",
+      "hasClient": true,
+      "peers": []
+    },
+    {
+      "id": "dsh-session-restart",
+      "path": "plugins/dsh-session-restart",
+      "rowId": "session-restart",
+      "version": "1.0.0",
+      "category": "session",
+      "description": "重启后一键接手被关机打断的会话：侧栏按钮带红点清单，默认全选，逐个恢复并投「继续」。",
       "license": "MIT",
       "hasClient": true,
       "peers": []
@@ -345,6 +451,17 @@
       ]
     },
     {
+      "id": "@local/dsh-window-opacity",
+      "path": "plugins/dsh-window-opacity",
+      "rowId": "local-dsh-window-opacity",
+      "version": "1.0.1",
+      "category": "ui",
+      "description": "调整 Windows 版 DSH 桌面窗口整体不透明度：滑杆热调，适合把窗口压到半透明常驻侧边。",
+      "license": "MIT",
+      "hasClient": true,
+      "peers": []
+    },
+    {
       "id": "dsh-workbench",
       "path": "plugins/dsh-workbench",
       "rowId": "workbench",
@@ -380,6 +497,22 @@
       ]
     },
     {
+      "id": "dsh-zcode-cli-proxy",
+      "path": "plugins/dsh-zcode-cli-proxy",
+      "rowId": "dsh-zcode-cli-proxy",
+      "version": "0.3.3",
+      "category": "model",
+      "description": "把 DSH 的模型请求经 ZCode 客户端 app-server 转接到 ZCode Start Plan 额度（GLM 系列，真流式、图片输入、会话复用），注册成可直接选用的模型提供方。",
+      "license": "AGPL-3.0",
+      "hasClient": true,
+      "peers": [
+        "@deepseek-ai/cordis@^4.0.1",
+        "@deepseek-ai/schemastery@>=3.18.1",
+        "@deepseek-ai/dsh-credentials@>=0.2.0-rc.1 <0.4.0",
+        "@deepseek-ai/dsh-llm@>=0.2.0-rc.1 <0.4.0"
+      ]
+    },
+    {
       "id": "prts-omni-bridge",
       "path": "plugins/prts-omni-bridge",
       "rowId": "prts-omni-bridge",
@@ -388,17 +521,6 @@
       "description": "让 PRTS Omni Android 客户端通过带令牌校验的本机 HTTP + WebSocket 桥接访问 DSH 的会话、智能体与工具，并注册模型工具 prts_omni。",
       "license": "MIT",
       "hasClient": false,
-      "peers": []
-    },
-    {
-      "id": "@local/rea-mcp",
-      "path": "plugins/rea-mcp",
-      "rowId": "rea-mcp",
-      "version": "2.2.0",
-      "category": "tooling",
-      "description": "REA（morluto/rea）自包含接入：MCP 桥 + 设置页工具选择器 + 工作箱直连路由。未勾选时经 tools.restrict 摘除全部工具 schema，并在装配期摘除 mcp:rea 提示段——零上下文注入。",
-      "license": "MIT",
-      "hasClient": true,
       "peers": []
     },
     {
