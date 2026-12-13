@@ -21,9 +21,17 @@ https://raw.githubusercontent.com/Xraytest/exneo-useful-dsh-workshop/main/dsh-in
 
 ## 环境要求
 
-- DSH `>= 0.2.0-rc.1`（开发基于 `0.2.0-rc.2`）
-- Node.js `>= 22`
+- DSH `>= 0.2.0-rc.1`（开发基于 `0.2.0-rc.2`；**已在 `0.3.0-rc.1` 上逐一验证**）
+- Node.js `>= 22`（DSH 0.3.0 起要求 24.22.3 / 26.13.1）
 - pnpm（DSH profile 自带）
+
+### DSH 0.3.0 兼容性（2026-12-13）
+
+- 全部插件的 DSH peer 与 `engines.dsh` 区间统一放宽为 `>=0.2.0-rc.1 <0.4.0`。0.3.0 启动时会按 `engines.dsh` 和 DSH peer 拒绝不满足的 bundle（`skipping profile bundle`）与 patch 行（`disabling profile plugin row`），旧区间 `^0.2.x` 会让插件"静默消失"。
+- `dsh-provider-alias` 0.4.2：`@deepseek-ai/dsh-llm` 在 0.3.0 移除了 `assertUsableApiKey` 与 `normalizeApiKey` 导出，插件改为随包携带 `lib/api-key.js` 复刻同一套校验（非空 + 可打印 ASCII，失败抛 `INVALID_CREDENTIAL_CODE`），导入不再失败。
+- `dsh-orchestrator` 0.4.5：peer 由精确版本 `0.2.2-rc.5` 改为区间。
+- 其余为纯区间放宽：`dsh-free-search` 0.9.24、`dsh-session-title-context` 1.2.3、`dsh-user-keep-compaction` 1.1.1、`dsh-workspace-plugins` 1.0.1、`dsh-our-free-model` 2.9.3。
+- 0.3.0 的 `apply_patch` 默认跟随 `edit`、Office 工具改名 `document_*`、`list_agents` 返回结构变化、PTC 默认 scoped REPL 均不影响本仓库插件（无相关调用）。
 
 > **`link:` 与 `file:` 的区别（跨设备同步必读）**：`link:<目录>` 是符号链接，改源目录即刻生效；`file:<目录>` pnpm 会在 profile 的 `node_modules/` 里放**独立副本**——只改源目录不生效，必须两处都改或重装。带大体积素材的插件（历史收录过 eac-design-world 这类）尤其容易踩到（实测：改 vendor 无效果，postinstall 是在 node_modules 副本里跑的）。多设备同步时优先 `link:`。
 
