@@ -1,0 +1,6 @@
+# ── 模型选择页折叠供应商（dsh-collapsible-models）─────────────────────────
+# 让模型选择界面的供应商模型列表支持分组折叠/展开，保持界面整洁清晰。
+- insert:
+    - id: collapsible-models
+      name: dsh-collapsible-models
+      config: {}

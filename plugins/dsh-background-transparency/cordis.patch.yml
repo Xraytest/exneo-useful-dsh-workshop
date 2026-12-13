@@ -1,0 +1,4 @@
+- insert:
+    - id: local-dsh-background-transparency
+      name: '@local/dsh-background-transparency'
+      config: {}

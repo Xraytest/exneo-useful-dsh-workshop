@@ -1,0 +1,12 @@
+# ── 上下文注入开关（dsh-inject-switch）──────────────────────────────────────
+# 用户指令（2026-11-13）：「你把开关放工具箱里，做成 UI」。
+#
+# 本行只插自己；工作箱那边要加一行动作条目（dsh-workbench/index.js 的 ACTIONS
+# + entry-v11.js），两边成对看。
+#
+# 职责边界：只读写 $DSH_HOME/prompt-inject.md、dsh-purge/workspace-policy.json、
+# dsh-purge/cwd-selections.json。不写 cordis.patch.yml、不碰 app.asar、不改宿主。
+- insert:
+    - id: inject-switch
+      name: './index.js'
+      config: {}

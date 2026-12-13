@@ -1,0 +1,4 @@
+- insert:
+    - id: local-dsh-window-opacity
+      name: '@local/dsh-window-opacity'
+      config: {}

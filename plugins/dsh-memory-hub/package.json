@@ -1,0 +1,40 @@
+{
+  "name": "dsh-memory-hub",
+  "version": "1.0.0",
+  "type": "module",
+  "private": true,
+  "description": "工作区记忆中枢：资源台账（治未发现资源）+ 需求台账（治压缩遗忘）。台账落盘、每轮装配期重放；右侧边栏面板管理，一切删留取舍由用户裁定，账本 append-only 只增不删。",
+  "main": "index.js",
+  "exports": {
+    ".": "./index.js",
+    "./store": "./store.js",
+    "./client": "./client.js",
+    "./package.json": "./package.json"
+  },
+  "dsh": {
+    "plugin": {
+      "plane": "host"
+    },
+    "client": {
+      "platform": "web",
+      "inject": [
+        "@deepseek-ai/dsh-client-locale",
+        "@deepseek-ai/dsh-client-ui-slots",
+        "@deepseek-ai/dsh-client-ui-sidebar-right"
+      ]
+    },
+    "bundle": {
+      "patch": "./cordis.patch.yml"
+    },
+    "engines": {
+      "dsh": ">=0.2.0-rc.1"
+    }
+  },
+  "keywords": [
+    "dsh",
+    "dsh-plugin",
+    "deepseek-harness"
+  ],
+  "license": "MIT",
+  "author": "ExNeo"
+}

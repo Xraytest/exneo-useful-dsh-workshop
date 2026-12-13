@@ -1,0 +1,6 @@
+{
+  "meta": {
+    "title": "Workspace background transparency",
+    "description": "Adjust the workspace background opacity from 55% to 100% in Settings → General. Requires the custom Windows desktop shell with workspace transparency enabled. Text and controls keep their normal opacity."
+  }
+}

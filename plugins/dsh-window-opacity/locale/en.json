@@ -1,0 +1,6 @@
+{
+  "meta": {
+    "title": "Window opacity",
+    "description": "Adjust the Windows DSH desktop window opacity (55–100%) in Settings → General. Text fades along with the rest of the window. Browser tabs are not supported."
+  }
+}

@@ -1,0 +1,16 @@
+# ── 输出截断自动续推（dsh-auto-continue）────────────────────────────────────
+# 用户指令（2026-11-21）：「在工具箱增加一个工具：当 dsh 抛出『已达到输出 token 上限
+# 回答被截断……发送"继续"可让模型接着输出』时，若此工具启用则自动续推对话」。
+#
+# 本行只插自己；工作箱那边要加一行动作条目（dsh-workbench/index.js 的 ACTIONS，
+# row id 'auto-continue'），两边成对看（与 dsh-inject-switch 同款纪律）。
+#
+# 职责边界：只读会话事件（session/event），只经公开服务 sessionController.prompt
+# 注入「继续」，只写自己的 $DSH_HOME/dsh-auto-continue/state.json。
+# 不碰 inbox 内部状态、不改宿主、不写 cordis.patch.yml、不装/卸任何插件。
+# config 可覆盖 index.js 里的 DEFAULTS（defaultEnabled/promptText/maxContinues/
+# includeSubagents/injectDelayMs）。
+- insert:
+    - id: auto-continue
+      name: './index.js'
+      config: {}

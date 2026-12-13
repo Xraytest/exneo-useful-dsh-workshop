@@ -1,0 +1,29 @@
+{
+  "name": "dsh-auto-continue",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "输出 token 上限自动续推：当一轮对话因达到 maxTokens 被截断（界面出现「已达到输出 token 上限/回答被截断…」）时，若工作箱里本会话的开关已启用，自动把「继续」作为用户消息投回该会话，让模型接着输出。走 sessionController.prompt 公开链路（requestId 幂等、冷会话自动 resume），带连续预算/goal 轮跳过/子代理跳过/排队避让等护栏。",
+  "main": "index.js",
+  "exports": {
+    ".": "./index.js",
+    "./package.json": "./package.json"
+  },
+  "files": [
+    "index.js",
+    "selftest.mjs",
+    "cordis.patch.yml",
+    "README.md",
+    "DESIGN.md"
+  ],
+  "dsh": {
+    "engines": {
+      "dsh": ">=0.2.0-rc.1"
+    },
+    "bundle": {
+      "patch": "./cordis.patch.yml"
+    },
+    "description": "自动续推（工作箱动作行）：轮内输出达到请求级 maxTokens 被截断时自动发送「继续」。开关按会话记忆（全局默认可调），连续自动续推有上限，goal 驱动轮与子代理会话默认跳过，注入与人手发送完全同链路。"
+  },
+  "license": "MIT"
+}

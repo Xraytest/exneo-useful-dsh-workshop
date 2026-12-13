@@ -1,0 +1,23 @@
+{
+  "name": "dsh-inject-switch",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "把 dsh-purge 的上下文注入开关放进工作箱二级菜单：注入开关、workspace-policy、cwd 勾选、代码补丁层实况。",
+  "main": "index.js",
+  "exports": {
+    ".": "./index.js"
+  },
+  "files": [
+    "index.js",
+    "cordis.patch.yml",
+    "README.md"
+  ],
+  "dsh": {
+    "bundle": {
+      "patch": "./cordis.patch.yml"
+    },
+    "description": "上下文注入开关（工作箱二级菜单）：拨 prompt-inject.md 的注入开关（关=写占位注释，不被启动重写）、选 workspace-policy（always/fallback/strict）、按目录勾选 AGENTS.md/CLAUDE.md 参与注入，并显示 dsh-purge 的代码补丁层实况。只碰提示词层，不写宿主文件。"
+  },
+  "license": "MIT"
+}

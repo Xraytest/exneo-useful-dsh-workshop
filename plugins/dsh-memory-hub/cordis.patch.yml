@@ -1,0 +1,7 @@
+# dsh-memory-hub bundle patch：把插件行插进 profile 组合树。
+# 行 id（memory-hub）同时是 Config 页面里的设置分组键。
+# name 是 package.json 的包名：loader 按包名从 profile 的 node_modules 解析，入口取 main。
+- insert:
+    - id: memory-hub
+      name: 'dsh-memory-hub'
+      config: {}

@@ -1,0 +1,21 @@
+# dsh-change-undo — one-click undo for the changed-files card.
+#
+# The host half records, per top-level turn, a copy of every file a file tool is
+# about to mutate plus the turn-end hash of every file the turn reported; the
+# browser half renders one strip under the changed-files card that restores
+# them. Nothing is model-visible.
+#
+# Config (all optional):
+#   maxFileBytes   bytes a file may hold to be copied before an edit (2 MiB)
+#   maxFiles       files one undo may touch (500)
+#   gitTimeoutMs   milliseconds one git command may run (15000)
+#   gitHead        read the HEAD side of reported files in a clean repo (true)
+#   retentionDays  days a finished Session store is kept (14)
+- insert:
+    - id: change-undo
+      name: dsh-change-undo
+      config:
+        maxFileBytes: 2097152
+        maxFiles: 500
+        gitHead: true
+        retentionDays: 14

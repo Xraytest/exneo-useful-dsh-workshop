@@ -1,0 +1,6 @@
+{
+  "meta": {
+    "title": "Session Restart",
+    "description": "After a DSH restart, lists the sessions whose last turn was cut off by the shutdown and never picked up again; resume and continue any number of them with one click (or resume without sending). The button sits right of the fullscreen button in the sidebar footer and stays usable when the list is empty."
+  }
+}

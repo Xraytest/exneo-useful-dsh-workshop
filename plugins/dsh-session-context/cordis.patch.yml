@@ -1,0 +1,21 @@
+# ── dsh-session-context ─────────────────────────────────────────────
+# 会话上下文挡位：在会话的模型菜单里覆写本会话「当前模型」的上下文窗口。
+#
+# 生效面（都在宿主半边打补丁，不碰供应商线上报文）：
+#   · llm.normalizeModelInfo —— resolveModelInfo 与 prepareCall 的共同收敛点，
+#     一处补丁同时改「request/context 事件的容量（占用率/token-meter）」与
+#     「压缩阈值（dsh-compaction-basic 直接读 resolveModelInfo）」；
+#   · 该私有方法不存在时退回 resolveModelInfo + prepareCall 双公共方法。
+# 判定：会话 id + provider/model 三者精确匹配才覆盖；拿不到发起会话时一律不覆盖，
+# 所以子代理会话（自己的会话 id）永远不会继承父会话的覆盖。
+#
+# config.tiers 是出厂挡位，会被 $DSH_HOME/dsh-session-context/settings.json
+# （设置页「会话上下文」写的那份）覆盖；数字或 "200K"/"1M" 写法都认。
+- insert:
+    - id: session-context
+      name: dsh-session-context
+      config:
+        tiers:
+          - 200000
+          - 500000
+          - 1000000

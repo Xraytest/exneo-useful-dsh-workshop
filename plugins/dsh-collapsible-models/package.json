@@ -1,0 +1,42 @@
+{
+  "name": "dsh-collapsible-models",
+  "version": "1.0.0",
+  "description": "DeepSeek Harness 客户端插件：让模型选择页（ModelSelect）支持按供应商折叠/展开模型列表，支持持久化记忆、搜索联动与一键全折叠/全展开。",
+  "type": "module",
+  "main": "index.js",
+  "exports": {
+    ".": "./index.js",
+    "./client": "./client.js"
+  },
+  "keywords": [
+    "dsh",
+    "dsh-plugin",
+    "model-selection",
+    "collapsible",
+    "ui"
+  ],
+  "author": "WorkSpace",
+  "license": "MIT",
+  "peerDependencies": {
+    "@deepseek-ai/cordis": "^4.0.0"
+  },
+  "dsh": {
+    "bundle": {
+      "patch": "./cordis.patch.yml"
+    },
+    "client": {
+      "platform": "web",
+      "immediately": true,
+      "inject": [
+        "@deepseek-ai/dsh-client-ui-slots"
+      ]
+    },
+    "description": "让模型选择菜单中的供应商模型支持折叠与展开，支持本地记忆与一键全部折叠/展开。"
+  },
+  "files": [
+    "index.js",
+    "client.js",
+    "cordis.patch.yml",
+    "README.md"
+  ]
+}

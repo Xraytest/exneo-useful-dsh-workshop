@@ -1,0 +1,53 @@
+{
+  "name": "dsh-session-context",
+  "version": "0.2.5",
+  "private": true,
+  "type": "module",
+  "description": "Per-session model context-window override: the chosen tier right of Max inside the composer model trigger (whenever a tier is set), a 会话上下文 cell under 推理强度 in the model menu (the interactive surface), and a settings page for the tier list (default 200K / 500K / 1M). The host resolves the session route when the browser has none, so a new or freshly opened session no longer fails with \"provider 非法\".",
+  "keywords": [
+    "dsh",
+    "dsh-plugin",
+    "deepseek-harness",
+    "cordis",
+    "context-window",
+    "session"
+  ],
+  "license": "MIT",
+  "main": "index.js",
+  "exports": {
+    ".": "./index.js",
+    "./client": "./client.js",
+    "./package.json": "./package.json"
+  },
+  "files": [
+    "index.js",
+    "logic.js",
+    "client.js",
+    "cordis.patch.yml",
+    "package.json",
+    "README.md",
+    "selftest-host.mjs",
+    "selftest-client.mjs"
+  ],
+  "dsh": {
+    "bundle": {
+      "patch": "./cordis.patch.yml"
+    },
+    "client": {
+      "platform": "web",
+      "immediately": true,
+      "inject": [
+        "@deepseek-ai/dsh-client-ui-settings",
+        "@deepseek-ai/dsh-client-ui-slots"
+      ]
+    },
+    "description": "会话上下文挡位：选定挡位后输入栏模型控件里 Max 右侧显示该值（跟随模型时不显示），模型菜单里推理强度下面一格负责选挡，按会话覆写当前模型的上下文窗口（子代理不受影响）；设置页维护挡位列表。浏览器拿不到模型路由时由宿主从会话状态解析，新会话/冷会话不再报 provider 非法。"
+  },
+  "engines": {
+    "node": ">=20.19",
+    "dsh": ">=0.2.2-rc.5"
+  },
+  "scripts": {
+    "test": "node selftest-host.mjs && node selftest-client.mjs"
+  }
+}

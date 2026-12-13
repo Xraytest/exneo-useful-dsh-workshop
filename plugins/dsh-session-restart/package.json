@@ -1,0 +1,34 @@
+{
+  "name": "dsh-session-restart",
+  "type": "module",
+  "main": "index.js",
+  "exports": {
+    ".": "./index.js",
+    "./client": "./client.js"
+  },
+  "dsh": {
+    "client": {
+      "platform": "web",
+      "inject": [
+        "@deepseek-ai/dsh-client-ui-slots"
+      ]
+    },
+    "description": "会话重启：DSH 重启后列出被上次关闭打断、至今没人接手的会话，一键（可多选）恢复并继续；按钮落在侧边栏底部全屏按钮右侧。",
+    "bundle": {
+      "patch": "./cordis.patch.yml"
+    },
+    "engines": {
+      "dsh": ">=0.2.0-rc.1"
+    }
+  },
+  "version": "1.0.0",
+  "license": "MIT",
+  "keywords": [
+    "dsh",
+    "dsh-plugin",
+    "deepseek-harness",
+    "session",
+    "restart"
+  ],
+  "author": "ExNeo"
+}
