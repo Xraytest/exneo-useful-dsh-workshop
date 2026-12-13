@@ -92,11 +92,11 @@
       "versions": [
         {
           "version": "1.0.0",
-          "publishTimestamp": 1792986324,
+          "publishTimestamp": 1797148649,
           "source": {
             "type": "git",
             "url": "https://github.com/Xraytest/exneo-useful-dsh-workshop",
-            "commit": "85fb6ca4bf82e66b834b2baf4d0cc6dcd1f3d740",
+            "commit": "56caf7626cf6b2a0e946c1bde9551ecf64414f56",
             "path": "plugins/dsh-archived-sessions"
           },
           "engines": {
@@ -124,11 +124,11 @@
       "versions": [
         {
           "version": "1.0.0",
-          "publishTimestamp": 1792986324,
+          "publishTimestamp": 1797148649,
           "source": {
             "type": "git",
             "url": "https://github.com/Xraytest/exneo-useful-dsh-workshop",
-            "commit": "85fb6ca4bf82e66b834b2baf4d0cc6dcd1f3d740",
+            "commit": "56caf7626cf6b2a0e946c1bde9551ecf64414f56",
             "path": "plugins/dsh-device-mesh"
           },
           "engines": {
@@ -156,11 +156,11 @@
       "versions": [
         {
           "version": "1.0.0",
-          "publishTimestamp": 1792986324,
+          "publishTimestamp": 1797148649,
           "source": {
             "type": "git",
             "url": "https://github.com/Xraytest/exneo-useful-dsh-workshop",
-            "commit": "85fb6ca4bf82e66b834b2baf4d0cc6dcd1f3d740",
+            "commit": "56caf7626cf6b2a0e946c1bde9551ecf64414f56",
             "path": "plugins/dsh-image-unload"
           },
           "engines": {
@@ -188,11 +188,11 @@
       "versions": [
         {
           "version": "1.0.0",
-          "publishTimestamp": 1792986324,
+          "publishTimestamp": 1797148649,
           "source": {
             "type": "git",
             "url": "https://github.com/Xraytest/exneo-useful-dsh-workshop",
-            "commit": "85fb6ca4bf82e66b834b2baf4d0cc6dcd1f3d740",
+            "commit": "56caf7626cf6b2a0e946c1bde9551ecf64414f56",
             "path": "plugins/dsh-message-branches"
           },
           "engines": {
@@ -220,11 +220,11 @@
       "versions": [
         {
           "version": "1.0.0",
-          "publishTimestamp": 1792986324,
+          "publishTimestamp": 1797148649,
           "source": {
             "type": "git",
             "url": "https://github.com/Xraytest/exneo-useful-dsh-workshop",
-            "commit": "85fb6ca4bf82e66b834b2baf4d0cc6dcd1f3d740",
+            "commit": "56caf7626cf6b2a0e946c1bde9551ecf64414f56",
             "path": "plugins/dsh-mobile-fullscreen"
           },
           "engines": {
@@ -252,24 +252,11 @@
       "versions": [
         {
           "version": "1.0.1",
-          "publishTimestamp": 1794838178,
+          "publishTimestamp": 1797148649,
           "source": {
             "type": "git",
             "url": "https://github.com/Xraytest/exneo-useful-dsh-workshop",
-            "commit": "85fb6ca4bf82e66b834b2baf4d0cc6dcd1f3d740",
-            "path": "plugins/dsh-model-groups"
-          },
-          "engines": {
-            "dsh": ">=0.2.0-rc.1"
-          }
-        },
-        {
-          "version": "1.0.0",
-          "publishTimestamp": 1792986324,
-          "source": {
-            "type": "git",
-            "url": "https://github.com/Xraytest/exneo-useful-dsh-workshop",
-            "commit": "1c11d19707740edc749ee289959cfb3b5cd1e37b",
+            "commit": "56caf7626cf6b2a0e946c1bde9551ecf64414f56",
             "path": "plugins/dsh-model-groups"
           },
           "engines": {
@@ -297,11 +284,11 @@
       "versions": [
         {
           "version": "1.0.0",
-          "publishTimestamp": 1792986324,
+          "publishTimestamp": 1797148649,
           "source": {
             "type": "git",
             "url": "https://github.com/Xraytest/exneo-useful-dsh-workshop",
-            "commit": "85fb6ca4bf82e66b834b2baf4d0cc6dcd1f3d740",
+            "commit": "56caf7626cf6b2a0e946c1bde9551ecf64414f56",
             "path": "plugins/dsh-model-retry"
           },
           "engines": {
@@ -329,11 +316,11 @@
       "versions": [
         {
           "version": "1.0.0",
-          "publishTimestamp": 1792986324,
+          "publishTimestamp": 1797148649,
           "source": {
             "type": "git",
             "url": "https://github.com/Xraytest/exneo-useful-dsh-workshop",
-            "commit": "85fb6ca4bf82e66b834b2baf4d0cc6dcd1f3d740",
+            "commit": "56caf7626cf6b2a0e946c1bde9551ecf64414f56",
             "path": "plugins/dsh-ms-multimodal-retry"
           },
           "engines": {
@@ -361,11 +348,11 @@
       "versions": [
         {
           "version": "1.0.2",
-          "publishTimestamp": 1792986324,
+          "publishTimestamp": 1797148649,
           "source": {
             "type": "git",
             "url": "https://github.com/Xraytest/exneo-useful-dsh-workshop",
-            "commit": "85fb6ca4bf82e66b834b2baf4d0cc6dcd1f3d740",
+            "commit": "56caf7626cf6b2a0e946c1bde9551ecf64414f56",
             "path": "plugins/dsh-plugin-autoupdate"
           },
           "engines": {
@@ -393,11 +380,11 @@
       "versions": [
         {
           "version": "1.0.0",
-          "publishTimestamp": 1792986324,
+          "publishTimestamp": 1797148649,
           "source": {
             "type": "git",
             "url": "https://github.com/Xraytest/exneo-useful-dsh-workshop",
-            "commit": "85fb6ca4bf82e66b834b2baf4d0cc6dcd1f3d740",
+            "commit": "56caf7626cf6b2a0e946c1bde9551ecf64414f56",
             "path": "plugins/dsh-safefull"
           },
           "engines": {
@@ -425,11 +412,11 @@
       "versions": [
         {
           "version": "1.0.0",
-          "publishTimestamp": 1792986324,
+          "publishTimestamp": 1797148649,
           "source": {
             "type": "git",
             "url": "https://github.com/Xraytest/exneo-useful-dsh-workshop",
-            "commit": "85fb6ca4bf82e66b834b2baf4d0cc6dcd1f3d740",
+            "commit": "56caf7626cf6b2a0e946c1bde9551ecf64414f56",
             "path": "plugins/dsh-schema-fix"
           },
           "engines": {
@@ -457,24 +444,11 @@
       "versions": [
         {
           "version": "1.0.1",
-          "publishTimestamp": 1794838178,
+          "publishTimestamp": 1797148649,
           "source": {
             "type": "git",
             "url": "https://github.com/Xraytest/exneo-useful-dsh-workshop",
-            "commit": "85fb6ca4bf82e66b834b2baf4d0cc6dcd1f3d740",
-            "path": "plugins/dsh-session-done-notify"
-          },
-          "engines": {
-            "dsh": ">=0.2.0-rc.1"
-          }
-        },
-        {
-          "version": "1.0.0",
-          "publishTimestamp": 1792986324,
-          "source": {
-            "type": "git",
-            "url": "https://github.com/Xraytest/exneo-useful-dsh-workshop",
-            "commit": "1c11d19707740edc749ee289959cfb3b5cd1e37b",
+            "commit": "56caf7626cf6b2a0e946c1bde9551ecf64414f56",
             "path": "plugins/dsh-session-done-notify"
           },
           "engines": {
@@ -502,11 +476,11 @@
       "versions": [
         {
           "version": "1.0.0",
-          "publishTimestamp": 1792986324,
+          "publishTimestamp": 1797148649,
           "source": {
             "type": "git",
             "url": "https://github.com/Xraytest/exneo-useful-dsh-workshop",
-            "commit": "85fb6ca4bf82e66b834b2baf4d0cc6dcd1f3d740",
+            "commit": "56caf7626cf6b2a0e946c1bde9551ecf64414f56",
             "path": "plugins/dsh-session-import"
           },
           "engines": {
@@ -533,25 +507,12 @@
       },
       "versions": [
         {
-          "version": "1.2.2",
-          "publishTimestamp": 1794838178,
+          "version": "1.2.3",
+          "publishTimestamp": 1797148649,
           "source": {
             "type": "git",
             "url": "https://github.com/Xraytest/exneo-useful-dsh-workshop",
-            "commit": "85fb6ca4bf82e66b834b2baf4d0cc6dcd1f3d740",
-            "path": "plugins/dsh-session-title-context"
-          },
-          "engines": {
-            "dsh": ">=0.2.0-rc.1"
-          }
-        },
-        {
-          "version": "1.0.0",
-          "publishTimestamp": 1792986324,
-          "source": {
-            "type": "git",
-            "url": "https://github.com/Xraytest/exneo-useful-dsh-workshop",
-            "commit": "1c11d19707740edc749ee289959cfb3b5cd1e37b",
+            "commit": "56caf7626cf6b2a0e946c1bde9551ecf64414f56",
             "path": "plugins/dsh-session-title-context"
           },
           "engines": {
@@ -579,11 +540,11 @@
       "versions": [
         {
           "version": "1.0.0",
-          "publishTimestamp": 1792986324,
+          "publishTimestamp": 1797148649,
           "source": {
             "type": "git",
             "url": "https://github.com/Xraytest/exneo-useful-dsh-workshop",
-            "commit": "85fb6ca4bf82e66b834b2baf4d0cc6dcd1f3d740",
+            "commit": "56caf7626cf6b2a0e946c1bde9551ecf64414f56",
             "path": "plugins/dsh-settings-nav"
           },
           "engines": {
@@ -611,11 +572,11 @@
       "versions": [
         {
           "version": "1.0.0",
-          "publishTimestamp": 1792986324,
+          "publishTimestamp": 1797148649,
           "source": {
             "type": "git",
             "url": "https://github.com/Xraytest/exneo-useful-dsh-workshop",
-            "commit": "85fb6ca4bf82e66b834b2baf4d0cc6dcd1f3d740",
+            "commit": "56caf7626cf6b2a0e946c1bde9551ecf64414f56",
             "path": "plugins/dsh-subagent-models"
           },
           "engines": {
@@ -643,11 +604,11 @@
       "versions": [
         {
           "version": "1.0.0",
-          "publishTimestamp": 1792986324,
+          "publishTimestamp": 1797148649,
           "source": {
             "type": "git",
             "url": "https://github.com/Xraytest/exneo-useful-dsh-workshop",
-            "commit": "85fb6ca4bf82e66b834b2baf4d0cc6dcd1f3d740",
+            "commit": "56caf7626cf6b2a0e946c1bde9551ecf64414f56",
             "path": "plugins/dsh-ultracode"
           },
           "engines": {
@@ -675,24 +636,11 @@
       "versions": [
         {
           "version": "1.2.0",
-          "publishTimestamp": 1794838178,
+          "publishTimestamp": 1797148649,
           "source": {
             "type": "git",
             "url": "https://github.com/Xraytest/exneo-useful-dsh-workshop",
-            "commit": "85fb6ca4bf82e66b834b2baf4d0cc6dcd1f3d740",
-            "path": "plugins/dsh-usage-stats"
-          },
-          "engines": {
-            "dsh": ">=0.2.0-rc.1"
-          }
-        },
-        {
-          "version": "1.1.0",
-          "publishTimestamp": 1793438701,
-          "source": {
-            "type": "git",
-            "url": "https://github.com/Xraytest/exneo-useful-dsh-workshop",
-            "commit": "1c11d19707740edc749ee289959cfb3b5cd1e37b",
+            "commit": "56caf7626cf6b2a0e946c1bde9551ecf64414f56",
             "path": "plugins/dsh-usage-stats"
           },
           "engines": {
@@ -719,25 +667,12 @@
       },
       "versions": [
         {
-          "version": "1.1.0",
-          "publishTimestamp": 1794838178,
+          "version": "1.1.1",
+          "publishTimestamp": 1797148649,
           "source": {
             "type": "git",
             "url": "https://github.com/Xraytest/exneo-useful-dsh-workshop",
-            "commit": "85fb6ca4bf82e66b834b2baf4d0cc6dcd1f3d740",
-            "path": "plugins/dsh-user-keep-compaction"
-          },
-          "engines": {
-            "dsh": ">=0.2.0-rc.1"
-          }
-        },
-        {
-          "version": "1.0.0",
-          "publishTimestamp": 1792986324,
-          "source": {
-            "type": "git",
-            "url": "https://github.com/Xraytest/exneo-useful-dsh-workshop",
-            "commit": "1c11d19707740edc749ee289959cfb3b5cd1e37b",
+            "commit": "56caf7626cf6b2a0e946c1bde9551ecf64414f56",
             "path": "plugins/dsh-user-keep-compaction"
           },
           "engines": {
@@ -765,24 +700,11 @@
       "versions": [
         {
           "version": "1.13.0",
-          "publishTimestamp": 1795189574,
+          "publishTimestamp": 1797148649,
           "source": {
             "type": "git",
             "url": "https://github.com/Xraytest/exneo-useful-dsh-workshop",
-            "commit": "85fb6ca4bf82e66b834b2baf4d0cc6dcd1f3d740",
-            "path": "plugins/dsh-workbench"
-          },
-          "engines": {
-            "dsh": ">=0.2.0-rc.1"
-          }
-        },
-        {
-          "version": "1.11.0",
-          "publishTimestamp": 1794399685,
-          "source": {
-            "type": "git",
-            "url": "https://github.com/Xraytest/exneo-useful-dsh-workshop",
-            "commit": "1c11d19707740edc749ee289959cfb3b5cd1e37b",
+            "commit": "56caf7626cf6b2a0e946c1bde9551ecf64414f56",
             "path": "plugins/dsh-workbench"
           },
           "engines": {
@@ -810,24 +732,11 @@
       "versions": [
         {
           "version": "1.1.0",
-          "publishTimestamp": 1794838178,
+          "publishTimestamp": 1797148649,
           "source": {
             "type": "git",
             "url": "https://github.com/Xraytest/exneo-useful-dsh-workshop",
-            "commit": "85fb6ca4bf82e66b834b2baf4d0cc6dcd1f3d740",
-            "path": "plugins/dsh-workspace-context"
-          },
-          "engines": {
-            "dsh": ">=0.2.0-rc.1"
-          }
-        },
-        {
-          "version": "1.0.0",
-          "publishTimestamp": 1792986324,
-          "source": {
-            "type": "git",
-            "url": "https://github.com/Xraytest/exneo-useful-dsh-workshop",
-            "commit": "1c11d19707740edc749ee289959cfb3b5cd1e37b",
+            "commit": "56caf7626cf6b2a0e946c1bde9551ecf64414f56",
             "path": "plugins/dsh-workspace-context"
           },
           "engines": {
@@ -854,12 +763,12 @@
       },
       "versions": [
         {
-          "version": "1.0.0",
-          "publishTimestamp": 1792986324,
+          "version": "1.0.1",
+          "publishTimestamp": 1797148649,
           "source": {
             "type": "git",
             "url": "https://github.com/Xraytest/exneo-useful-dsh-workshop",
-            "commit": "85fb6ca4bf82e66b834b2baf4d0cc6dcd1f3d740",
+            "commit": "56caf7626cf6b2a0e946c1bde9551ecf64414f56",
             "path": "plugins/dsh-workspace-plugins"
           },
           "engines": {
@@ -887,24 +796,11 @@
       "versions": [
         {
           "version": "2.2.0",
-          "publishTimestamp": 1794838272,
+          "publishTimestamp": 1797148649,
           "source": {
             "type": "git",
             "url": "https://github.com/Xraytest/exneo-useful-dsh-workshop",
-            "commit": "85fb6ca4bf82e66b834b2baf4d0cc6dcd1f3d740",
-            "path": "plugins/rea-mcp"
-          },
-          "engines": {
-            "dsh": ">=0.2.0-rc.1"
-          }
-        },
-        {
-          "version": "2.1.1",
-          "publishTimestamp": 1792986324,
-          "source": {
-            "type": "git",
-            "url": "https://github.com/Xraytest/exneo-useful-dsh-workshop",
-            "commit": "1c11d19707740edc749ee289959cfb3b5cd1e37b",
+            "commit": "56caf7626cf6b2a0e946c1bde9551ecf64414f56",
             "path": "plugins/rea-mcp"
           },
           "engines": {
@@ -931,12 +827,12 @@
       },
       "versions": [
         {
-          "version": "2.7.2",
-          "publishTimestamp": 1793358754,
+          "version": "2.9.3",
+          "publishTimestamp": 1797148649,
           "source": {
             "type": "git",
             "url": "https://github.com/Xraytest/exneo-useful-dsh-workshop",
-            "commit": "85fb6ca4bf82e66b834b2baf4d0cc6dcd1f3d740",
+            "commit": "56caf7626cf6b2a0e946c1bde9551ecf64414f56",
             "path": "plugins/dsh-our-free-model"
           },
           "engines": {
@@ -964,11 +860,11 @@
       "versions": [
         {
           "version": "1.2.0",
-          "publishTimestamp": 1794399685,
+          "publishTimestamp": 1797148649,
           "source": {
             "type": "git",
             "url": "https://github.com/Xraytest/exneo-useful-dsh-workshop",
-            "commit": "85fb6ca4bf82e66b834b2baf4d0cc6dcd1f3d740",
+            "commit": "56caf7626cf6b2a0e946c1bde9551ecf64414f56",
             "path": "plugins/dsh-admin-channel"
           },
           "engines": {
@@ -996,11 +892,11 @@
       "versions": [
         {
           "version": "1.0.0",
-          "publishTimestamp": 1793358754,
+          "publishTimestamp": 1797148649,
           "source": {
             "type": "git",
             "url": "https://github.com/Xraytest/exneo-useful-dsh-workshop",
-            "commit": "85fb6ca4bf82e66b834b2baf4d0cc6dcd1f3d740",
+            "commit": "56caf7626cf6b2a0e946c1bde9551ecf64414f56",
             "path": "plugins/dsh-ofm-compat"
           },
           "engines": {
@@ -1030,12 +926,12 @@
       },
       "versions": [
         {
-          "version": "0.9.23",
-          "publishTimestamp": 1793412447,
+          "version": "0.9.24",
+          "publishTimestamp": 1797148649,
           "source": {
             "type": "git",
             "url": "https://github.com/Xraytest/exneo-useful-dsh-workshop",
-            "commit": "85fb6ca4bf82e66b834b2baf4d0cc6dcd1f3d740",
+            "commit": "56caf7626cf6b2a0e946c1bde9551ecf64414f56",
             "path": "plugins/dsh-free-search"
           },
           "engines": {
@@ -1064,11 +960,11 @@
       "versions": [
         {
           "version": "1.0.0",
-          "publishTimestamp": 1794399685,
+          "publishTimestamp": 1797148649,
           "source": {
             "type": "git",
             "url": "https://github.com/Xraytest/exneo-useful-dsh-workshop",
-            "commit": "85fb6ca4bf82e66b834b2baf4d0cc6dcd1f3d740",
+            "commit": "56caf7626cf6b2a0e946c1bde9551ecf64414f56",
             "path": "plugins/dsh-bilibili"
           },
           "engines": {
@@ -1096,29 +992,16 @@
       },
       "versions": [
         {
-          "version": "0.4.1",
-          "publishTimestamp": 1794836812,
+          "version": "0.4.2",
+          "publishTimestamp": 1797148649,
           "source": {
             "type": "git",
             "url": "https://github.com/Xraytest/exneo-useful-dsh-workshop",
-            "commit": "85fb6ca4bf82e66b834b2baf4d0cc6dcd1f3d740",
+            "commit": "56caf7626cf6b2a0e946c1bde9551ecf64414f56",
             "path": "plugins/dsh-provider-alias"
           },
           "engines": {
-            "dsh": ">=0.2.0-rc.1"
-          }
-        },
-        {
-          "version": "0.4.0",
-          "publishTimestamp": 1794399685,
-          "source": {
-            "type": "git",
-            "url": "https://github.com/Xraytest/exneo-useful-dsh-workshop",
-            "commit": "1c11d19707740edc749ee289959cfb3b5cd1e37b",
-            "path": "plugins/dsh-provider-alias"
-          },
-          "engines": {
-            "dsh": ">=0.2.0-rc.1"
+            "dsh": ">=0.2.0"
           }
         }
       ]
@@ -1143,24 +1026,11 @@
       "versions": [
         {
           "version": "4.0.0",
-          "publishTimestamp": 1794838178,
+          "publishTimestamp": 1797148649,
           "source": {
             "type": "git",
             "url": "https://github.com/Xraytest/exneo-useful-dsh-workshop",
-            "commit": "85fb6ca4bf82e66b834b2baf4d0cc6dcd1f3d740",
-            "path": "plugins/dsh-session-orb"
-          },
-          "engines": {
-            "dsh": ">=0.2.0-rc.1"
-          }
-        },
-        {
-          "version": "1.0.0",
-          "publishTimestamp": 1794399685,
-          "source": {
-            "type": "git",
-            "url": "https://github.com/Xraytest/exneo-useful-dsh-workshop",
-            "commit": "1c11d19707740edc749ee289959cfb3b5cd1e37b",
+            "commit": "56caf7626cf6b2a0e946c1bde9551ecf64414f56",
             "path": "plugins/dsh-session-orb"
           },
           "engines": {
@@ -1189,11 +1059,11 @@
       "versions": [
         {
           "version": "1.0.0",
-          "publishTimestamp": 1794399685,
+          "publishTimestamp": 1797148649,
           "source": {
             "type": "git",
             "url": "https://github.com/Xraytest/exneo-useful-dsh-workshop",
-            "commit": "85fb6ca4bf82e66b834b2baf4d0cc6dcd1f3d740",
+            "commit": "56caf7626cf6b2a0e946c1bde9551ecf64414f56",
             "path": "plugins/prts-omni-bridge"
           },
           "engines": {
@@ -1222,11 +1092,11 @@
       "versions": [
         {
           "version": "1.1.0",
-          "publishTimestamp": 1794399685,
+          "publishTimestamp": 1797148649,
           "source": {
             "type": "git",
             "url": "https://github.com/Xraytest/exneo-useful-dsh-workshop",
-            "commit": "85fb6ca4bf82e66b834b2baf4d0cc6dcd1f3d740",
+            "commit": "56caf7626cf6b2a0e946c1bde9551ecf64414f56",
             "path": "plugins/workspace-plus"
           },
           "engines": {
@@ -1254,12 +1124,12 @@
       },
       "versions": [
         {
-          "version": "0.3.1",
-          "publishTimestamp": 1795195128,
+          "version": "0.4.5",
+          "publishTimestamp": 1797148649,
           "source": {
             "type": "git",
             "url": "https://github.com/Xraytest/exneo-useful-dsh-workshop",
-            "commit": "85fb6ca4bf82e66b834b2baf4d0cc6dcd1f3d740",
+            "commit": "56caf7626cf6b2a0e946c1bde9551ecf64414f56",
             "path": "plugins/dsh-orchestrator"
           },
           "engines": {
