@@ -73,10 +73,24 @@ export function applyEvent(record: RunRecord, event: OrchestratorEvent): void {
 export class RunRegistry {
   private readonly live = new Map<string, LiveRun>()
   private readonly finished: RunRecord[] = []
-  private readonly finishedLimit: number
+  private finishedLimit: number
 
   constructor(finishedLimit = 20) {
-    this.finishedLimit = Math.max(1, finishedLimit)
+    this.finishedLimit = Math.min(200, Math.max(1, Math.floor(finishedLimit)))
+  }
+
+  /**
+   * Retune the finished-run history ceiling (Settings page: history). Trims
+   * the in-memory tail immediately; the journal tier is never truncated.
+   */
+  setHistoryLimit(limit: number): void {
+    this.finishedLimit = Math.min(200, Math.max(1, Math.floor(limit)))
+    while (this.finished.length > this.finishedLimit) this.finished.pop()
+  }
+
+  /** The finished-run history ceiling currently in force (Settings 页回显用，只读). */
+  get historyLimit(): number {
+    return this.finishedLimit
   }
 
   /** Track one engine execution; call before awaiting the engine promise. */

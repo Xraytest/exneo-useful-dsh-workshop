@@ -102,4 +102,52 @@ describe('SessionState', () => {
     const reloaded = new SessionState(file)
     expect(reloaded.stateOf('s2').enabled).toBe(true)
   })
+
+  it('list() is empty before any session writes', () => {
+    const state = new SessionState(makeFile())
+    expect(state.list()).toEqual([])
+  })
+
+  it('list() returns stored sessions id-sorted with their effective settings', () => {
+    const file = makeFile()
+    const state = new SessionState(file)
+    // 故意倒序写入：先 b 后 a
+    state.setEnabled('b', true)
+    state.setBackend('b', 'fork')
+    state.setEnabled('a', false)
+    const listed = state.list()
+    expect(listed.map((row) => row.sessionId)).toEqual(['a', 'b'])
+    expect(listed[0]?.settings).toEqual(state.stateOf('a'))
+    expect(listed[1]?.settings).toEqual(state.stateOf('b'))
+    expect(listed[0]?.settings.enabled).toBe(false)
+    expect(listed[0]?.settings.hasOverride).toBe(true)
+    expect(listed[1]?.settings.enabled).toBe(true)
+    expect(listed[1]?.settings.backend).toBe('fork')
+    // 没有存储条目的会话不列出
+    expect(state.stateOf('c')).toEqual({ enabled: false, hasOverride: false })
+    expect(listed.map((row) => row.sessionId)).not.toContain('c')
+    // 落盘后新实例同样有序
+    expect(new SessionState(file).list().map((row) => row.sessionId)).toEqual(['a', 'b'])
+  })
+
+  it('list() drops a session after clear() and keeps the others', () => {
+    const state = new SessionState(makeFile())
+    state.setEnabled('a', true)
+    state.setEnabled('b', true)
+    state.clear('a')
+    expect(state.list().map((row) => row.sessionId)).toEqual(['b'])
+    expect(state.stateOf('a')).toEqual({ enabled: false, hasOverride: false })
+  })
+
+  it('list() only reflects entries this instance has loaded or written', () => {
+    const file = makeFile()
+    const state = new SessionState(file)
+    state.setEnabled('a', true)
+    // 兄弟进程直接改写文件；本实例未 reload，list() 不受未并入内存的条目影响
+    writeFileSync(file, JSON.stringify({ version: 1, sessions: { a: { enabled: true }, ext: { enabled: true } } }), 'utf8')
+    expect(state.list().map((row) => row.sessionId)).toEqual(['a'])
+    // 下一次写操作（read-before-write）把外部条目并入内存
+    state.setEnabled('b', false)
+    expect(state.list().map((row) => row.sessionId)).toEqual(['a', 'b', 'ext'])
+  })
 })

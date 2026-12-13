@@ -176,8 +176,21 @@ window.__ModuleLoader__.load({
       ' text-overflow:ellipsis; white-space:nowrap; min-width:0; }',
       // 列表态：整层滚动（头会滚走也没关系）；子视图态由 .wb-sub-body 自己滚。
       '.wb-pop[data-pop-scroll] { overflow-y:auto; }',
+      // 子视图态修复（2026-11-21「并发与等待」段及以下被截断且滚不到）：panelView 的
+      // 无类名包装 div 是 pop 在子视图态唯一的元素子节点（列表件全渲染 null），作为
+      // flex item 默认 min-height:auto 永不收缩 → .wb-sub-body 拿不到确定高度，
+      // overflow-y 从未生效，超出部分被 pop 的 overflow:hidden 在外层硬剪。
+      // 这里把包装 div 转成可收缩的 flex column（:not([data-pop-scroll]) 只命中子视图态，
+      // >div 不会碰到列表态的 head/rows），并把 body 的视口相对 max-height 收进
+      // pop 上限（420px）以内，保证滚动区必然建立。
+      '.wb-pop:not([data-pop-scroll]) > div { display:flex; flex-direction:column;',
+      '  flex:1 1 auto; min-height:0; overflow:hidden; }',
       '.wb-sub-body { padding:4px 0 6px; display:flex; flex-direction:column; gap:2px;',
-      '  flex:1 1 auto; min-height:0; max-height:calc(100vh - 260px); overflow-y:auto; }',
+      '  flex:1 1 auto; min-height:0; max-height:min(calc(100vh - 300px), 370px); overflow-y:auto;',
+      '  scrollbar-width:thin; scrollbar-color:var(--dsh-scrollbar-thumb) transparent; }',
+      '.wb-sub-body::-webkit-scrollbar { width:6px; }',
+      '.wb-sub-body::-webkit-scrollbar-thumb { background:var(--dsh-scrollbar-thumb); border-radius:3px; }',
+      '.wb-sub-body::-webkit-scrollbar-thumb:hover { background:var(--dsh-scrollbar-thumb-hover); }',
       '.wb-hd { font-size:10.5px; font-weight:600; color:var(--dsw-alias-label-tertiary); padding:8px 10px 2px;',
       ' letter-spacing:.02em; }',
       '.wb-note { font-size:11px; line-height:1.6; color:var(--dsw-alias-label-secondary); padding:5px 10px;',

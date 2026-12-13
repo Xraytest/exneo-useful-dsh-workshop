@@ -62,7 +62,20 @@ export class RunRegistry {
     finished = [];
     finishedLimit;
     constructor(finishedLimit = 20) {
-        this.finishedLimit = Math.max(1, finishedLimit);
+        this.finishedLimit = Math.min(200, Math.max(1, Math.floor(finishedLimit)));
+    }
+    /**
+     * Retune the finished-run history ceiling (Settings page: history). Trims
+     * the in-memory tail immediately; the journal tier is never truncated.
+     */
+    setHistoryLimit(limit) {
+        this.finishedLimit = Math.min(200, Math.max(1, Math.floor(limit)));
+        while (this.finished.length > this.finishedLimit)
+            this.finished.pop();
+    }
+    /** The finished-run history ceiling currently in force (Settings 页回显用，只读). */
+    get historyLimit() {
+        return this.finishedLimit;
     }
     /** Track one engine execution; call before awaiting the engine promise. */
     register(record, settled, cancel) {

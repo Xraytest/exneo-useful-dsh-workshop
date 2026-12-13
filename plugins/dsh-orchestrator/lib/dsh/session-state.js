@@ -59,6 +59,8 @@ export class SessionState {
                     stored.maxParallel = entry['maxParallel'];
                 if (entry['waitMode'] === 'await' || entry['waitMode'] === 'background')
                     stored.waitMode = entry['waitMode'];
+                if (entry['nativeGuard'] === 'guard' || entry['nativeGuard'] === 'off')
+                    stored.nativeGuard = entry['nativeGuard'];
                 if (Array.isArray(entry['fallbacks'])) {
                     const routes = entry['fallbacks'].map((item) => validRoute(item)).filter((item) => item !== undefined);
                     if (routes.length > 0)
@@ -114,6 +116,7 @@ export class SessionState {
             ...(entry.reasoningEffort !== undefined ? { reasoningEffort: entry.reasoningEffort } : {}),
             ...(entry.maxParallel !== undefined ? { maxParallel: entry.maxParallel } : {}),
             ...(entry.waitMode !== undefined ? { waitMode: entry.waitMode } : {}),
+            ...(entry.nativeGuard !== undefined ? { nativeGuard: entry.nativeGuard } : {}),
             ...(entry.fallbacks !== undefined ? { fallbacks: entry.fallbacks } : {}),
             hasOverride: true,
         };
@@ -179,6 +182,16 @@ export class SessionState {
             return next;
         });
     }
+    setNativeGuard(sessionId, nativeGuard) {
+        this.update(sessionId, (entry) => {
+            const next = { ...entry };
+            if (nativeGuard === undefined)
+                delete next.nativeGuard;
+            else
+                next.nativeGuard = nativeGuard;
+            return next;
+        });
+    }
     setFallbacks(sessionId, fallbacks) {
         this.update(sessionId, (entry) => {
             const next = { ...entry };
@@ -192,5 +205,13 @@ export class SessionState {
     }
     clear(sessionId) {
         this.update(sessionId, () => ({}));
+    }
+    /**
+     * Every session with stored overrides, id-sorted, each with its effective
+     * settings — the Settings page's per-session list. Sessions with no entry
+     * (the default-disabled majority) are not listed.
+     */
+    list() {
+        return Object.keys(this.doc.sessions).sort().map((id) => ({ sessionId: id, settings: this.stateOf(id) }));
     }
 }

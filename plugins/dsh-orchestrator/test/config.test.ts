@@ -40,6 +40,40 @@ describe('tuningForCall', () => {
   })
 })
 
+describe('maxReplans / maxPlanRepairs normalization (0 is a real value)', () => {
+  it('tuningFromConfig keeps explicit 0 instead of falling back to the default 1', () => {
+    const tuning = tuningFromConfig({ defaults: { maxReplans: 0, maxPlanRepairs: 0 } })
+    expect(tuning.defaults.maxReplans).toBe(0)
+    expect(tuning.defaults.maxPlanRepairs).toBe(0)
+  })
+
+  it('keeps the boundary 5 and clamps 6 down to 5', () => {
+    const tuning = tuningFromConfig({ defaults: { maxReplans: 5, maxPlanRepairs: 5 } })
+    expect(tuning.defaults.maxReplans).toBe(5)
+    expect(tuning.defaults.maxPlanRepairs).toBe(5)
+    const clamped = tuningFromConfig({ defaults: { maxReplans: 6, maxPlanRepairs: 6 } })
+    expect(clamped.defaults.maxReplans).toBe(5)
+    expect(clamped.defaults.maxPlanRepairs).toBe(5)
+  })
+
+  it('falls back to the base value for negatives and non-numbers', () => {
+    expect(tuningFromConfig({ defaults: { maxReplans: -1 } }).defaults.maxReplans).toBe(1)
+    expect(tuningFromConfig({ defaults: { maxPlanRepairs: 'nope' } }).defaults.maxPlanRepairs).toBe(1)
+    const base = tuningFromConfig({ defaults: { maxReplans: 3, maxPlanRepairs: 2 } })
+    const call = tuningForCall({ defaults: { maxReplans: -1, maxPlanRepairs: 'nope' } }, base)
+    expect(call.defaults.maxReplans).toBe(3)
+    expect(call.defaults.maxPlanRepairs).toBe(2)
+  })
+
+  it('tuningForCall keeps explicit 0 over a non-zero base', () => {
+    const base = tuningFromConfig({ defaults: { maxReplans: 3, maxPlanRepairs: 2 } })
+    const call = tuningForCall({ defaults: { maxReplans: 0, maxPlanRepairs: 0 } }, base)
+    expect(call.defaults.maxReplans).toBe(0)
+    expect(call.defaults.maxPlanRepairs).toBe(0)
+    expect(call.defaults.maxParallel).toBe(base.defaults.maxParallel)
+  })
+})
+
 describe('safeRunId', () => {
   it('sanitizes or falls back', () => {
     expect(safeRunId('Survey 2024!', 'run')).toBe('survey-2024')

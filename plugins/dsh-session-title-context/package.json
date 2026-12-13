@@ -23,7 +23,7 @@
     ".": "./session-title.v3.js",
     "./client": "./client.js"
   },
-  "version": "1.2.2",
+  "version": "1.2.3",
   "license": "MIT",
   "keywords": [
     "dsh",
@@ -31,8 +31,8 @@
     "deepseek-harness"
   ],
   "peerDependencies": {
-    "@deepseek-ai/dsh-llm": "^0.2.0-rc.1",
-    "@deepseek-ai/dsh-timeout": "^0.2.0-rc.1"
+    "@deepseek-ai/dsh-llm": ">=0.2.0-rc.1 <0.4.0",
+    "@deepseek-ai/dsh-timeout": ">=0.2.0-rc.1 <0.4.0"
   },
   "author": "ExNeo"
 }

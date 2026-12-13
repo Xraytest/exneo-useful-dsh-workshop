@@ -45,6 +45,7 @@ const ultraCalls = [];
 const reaCalls = [];
 const orchCalls = [];
 const adminCalls = [];
+const acCalls = [];
 const originalFetch = globalThis.fetch;
 globalThis.fetch = async (url, options) => {
   if (String(url).includes('/dsh-ultracode/')) {
@@ -91,6 +92,38 @@ globalThis.fetch = async (url, options) => {
     const wanted = options?.body === undefined ? undefined : JSON.parse(options.body).enabled;
     const running = wanted !== false;
     return { ok: true, json: async () => ({ ok: true, running, phase: running ? 'running' : 'off', note: running ? '子代理默认 glm / glm-5.3' : '子代理沿用插件配置', menu: { route: '/dsh-orchestrator/menu', label: '子代理设置' } }) };
+  }
+  // v15：属主 dsh-auto-continue（输出截断自动续推，带二级菜单的开关行）。
+  if (String(url).includes('/dsh-auto-continue/')) {
+    acCalls.push({ url: String(url), options });
+    if (String(url).includes('/status')) {
+      return {
+        ok: true,
+        json: async () => ({
+          running: true,
+          phase: 'running',
+          armed: false,
+          available: true,
+          note: '已启用 · 等待截断发生',
+          hint: '输出达到 token 上限被截断时，自动把「继续」作为用户消息发出（goal 轮与子代理默认跳过）',
+          menu: { route: '/dsh-auto-continue/menu', label: '续推设置' },
+        }),
+      };
+    }
+    const wanted = options?.body === undefined ? undefined : JSON.parse(options.body).enabled;
+    const running = wanted !== false;
+    return {
+      ok: true,
+      json: async () => ({
+        running,
+        phase: running ? 'running' : 'off',
+        armed: false,
+        available: true,
+        note: running ? '已启用 · 等待截断发生' : '未启用',
+        menu: { route: '/dsh-auto-continue/menu', label: '续推设置' },
+        catchUp: null,
+      }),
+    };
   }
   throw new Error('unexpected fetch ' + url);
 };
@@ -216,6 +249,22 @@ check('admin-channel forwards enabled=false', JSON.parse(adminOff.options.body).
 await call('/dsh-workbench/action', 'POST', { sessionId: 'child-1', actionId: 'admin-channel', enabled: true });
 const adminOn = adminCalls.filter((c) => c.url.includes('/action')).at(-1);
 check('admin-channel forwards enabled=true', JSON.parse(adminOn.options.body).enabled === true);
+
+// 9. v15：输出截断自动续推（属主 dsh-auto-continue）
+st = await call('/dsh-workbench/status?sessionId=child-1');
+const ac = (st.actions ?? []).find((a) => a.id === 'auto-continue');
+check('auto-continue row present', ac !== undefined);
+check('auto-continue declares switch control', ac?.kind === 'switch');
+check('auto-continue checked mirrors owner running', ac?.checked === true && ac?.running === true);
+check('auto-continue note passed through', typeof ac?.note === 'string' && ac.note.includes('等待截断'));
+check('auto-continue menu forwarded', ac?.menu?.route === '/dsh-auto-continue/menu');
+await call('/dsh-workbench/action', 'POST', { sessionId: 'child-1', actionId: 'auto-continue', enabled: false });
+const acOff = acCalls.filter((c) => c.url.includes('/action')).at(-1);
+check('auto-continue forwards enabled=false', acOff !== undefined && JSON.parse(acOff.options.body).enabled === false);
+await call('/dsh-workbench/action', 'POST', { sessionId: 'child-1', actionId: 'auto-continue', enabled: true });
+const acOn = acCalls.filter((c) => c.url.includes('/action')).at(-1);
+check('auto-continue forwards enabled=true', acOn !== undefined && JSON.parse(acOn.options.body).enabled === true);
+check('auto-continue forwards sessionId', acOn !== undefined && JSON.parse(acOn.options.body).sessionId === 'child-1');
 
 globalThis.fetch = originalFetch;
 console.log(failures.length === 0 ? 'SELFTEST PASS' : `SELFTEST FAIL (${failures.length})`);

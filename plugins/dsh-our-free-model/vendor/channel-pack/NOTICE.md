@@ -43,8 +43,25 @@ OFM_ESBUILD_DIR=/tmp/ofm-channel-build npm run channel-pack
 - `src/index.ts`：增加可选 `disableOpencode` 挂载配置；OFM 开启它时跳过重复 OpenCode adapter、默认匿名账号和能力表预热，保留历史账号及凭据。省略时维持上游行为。
 - `src/channel-pack-rpc.ts`：追加同一配置，关闭时拒绝 `opencode.*` 与通用 `account.create(provider=opencode)`。
 - 打包入口改为 `src/index.ts`；宿主模块仍保持外部，undici 内联。
-- 再构建使用 esbuild 0.25.12，undici 8.11.2 沿用根目录锁文件，未借此升级运行依赖。
+- 再构建使用 esbuild 0.25.12，undici 8.12.2 使用根目录锁文件，与插件和独立端的运行产物保持一致。
 - `src/credential-expiry.ts` 与 `src/credit-expiry-window.ts` 提供渠道间共享的纯函数。积分临时窗口默认 15 天，可通过 `DSH_CREDIT_EXPIRING_WINDOW_DAYS` 显式设置为非负天数。
+
+### 自动签到（每日随机时间点）
+
+`src/auto-checkin.ts` 的每日自动签到按 **UTC+8 计费日** 调度：开启后每天在随机窗口内
+抽一个随机时刻执行一轮，同一天最多一轮（`lastDate` 把关），跨天自动重排，因此长开机
+不重启也能每天签到。可用环境变量调整：
+
+| 变量 | 默认 | 说明 |
+| --- | --- | --- |
+| `DSH_CHANNEL_PACK_AUTO_CHECKIN_DELAY_MS` | `30000` | 挂载后的静默期，即「最早允许执行时刻」；账号池与凭据刚就绪时太早领取只会失败 |
+| `DSH_CHANNEL_PACK_AUTO_CHECKIN_WINDOW_START_HOUR` | `8` | 随机窗口起点（UTC+8 小时，0–24） |
+| `DSH_CHANNEL_PACK_AUTO_CHECKIN_WINDOW_END_HOUR` | `22` | 随机窗口终点（UTC+8 小时，0–24）；`end <= start` 或越界时回落到默认 8–22 |
+
+窗口已过才开机（例如 23:00 启动）则顺延到明天的窗口，不在当天补跑。开关本身存在
+`DSH_HOME/channel-pack/auto-checkin.json`，界面在「EAC router」页顶部；打开开关会立刻
+跑一轮以便立刻看到结果，之后的每天按上述随机时刻执行。ZCode 渠道不参与自动签到
+（需手动签到）。
 
 本目录**不含**上游的浏览器半身（`plugin-src/client`）与其设置页——
 界面由 `dsh-our-free-model` 自己的三页界面取代，渠道操作经上游的

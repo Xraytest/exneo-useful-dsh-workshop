@@ -205,7 +205,7 @@ check('注册了 status / action 路由', routes.has('/dsh-admin-channel/status'
 {
   const result = await callRoute('/dsh-admin-channel/status', {
     url: '/dsh-admin-channel/status?sessionId=live-session',
-    remoteAddress: '203.0.113.50',
+    remoteAddress: '192.168.1.50',
   });
   check('非回环来源被拒绝', result.status === 403 && String(result.json.error).includes('回环'));
 }

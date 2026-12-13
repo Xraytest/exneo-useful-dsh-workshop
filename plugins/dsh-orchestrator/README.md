@@ -37,7 +37,7 @@ Plugin config (Plugins page row, `cordis.patch.yml`, or profile patch):
       timeoutMs: 1200000        # per-activation timeout
       maxAttempts: 2
       verify: false             # critic pass on every task
-      maxParallel: 3
+      maxParallel: 1        # single concurrency (user directive 2026-11-21; raise it or set the session cap to go parallel)
       maxReplans: 1
       maxPlanRepairs: 1
       synthesize: true

@@ -12,6 +12,8 @@ export interface SessionSettings {
     readonly maxParallel?: number;
     /** Forced wait mode for orch_run in this session; undefined = per-call/model choice. */
     readonly waitMode?: 'await' | 'background';
+    /** Native subagent channel guard for this session; undefined = guard (default). */
+    readonly nativeGuard?: 'guard' | 'off';
     /** Ordered fallback subagent routes appended after the plugin routing fallbacks. */
     readonly fallbacks?: SessionRoute[];
     readonly hasOverride: boolean;
@@ -35,6 +37,16 @@ export declare class SessionState {
     setBackend(sessionId: string, backend: string | undefined): void;
     setMaxParallel(sessionId: string, maxParallel: number | undefined): void;
     setWaitMode(sessionId: string, waitMode: 'await' | 'background' | undefined): void;
+    setNativeGuard(sessionId: string, nativeGuard: 'guard' | 'off' | undefined): void;
     setFallbacks(sessionId: string, fallbacks: SessionRoute[] | undefined): void;
     clear(sessionId: string): void;
+    /**
+     * Every session with stored overrides, id-sorted, each with its effective
+     * settings — the Settings page's per-session list. Sessions with no entry
+     * (the default-disabled majority) are not listed.
+     */
+    list(): Array<{
+        sessionId: string;
+        settings: SessionSettings;
+    }>;
 }

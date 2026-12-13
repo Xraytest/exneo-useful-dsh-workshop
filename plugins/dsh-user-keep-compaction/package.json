@@ -22,7 +22,7 @@
       "dsh": ">=0.2.0-rc.1"
     }
   },
-  "version": "1.1.0",
+  "version": "1.1.1",
   "license": "MIT",
   "keywords": [
     "dsh",
@@ -30,7 +30,7 @@
     "deepseek-harness"
   ],
   "peerDependencies": {
-    "@deepseek-ai/dsh-compaction": "^0.2.0-rc.1"
+    "@deepseek-ai/dsh-compaction": ">=0.2.0-rc.1 <0.4.0"
   },
   "author": "ExNeo"
 }

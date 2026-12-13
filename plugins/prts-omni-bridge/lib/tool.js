@@ -24,6 +24,7 @@ function toolDescription() {
     'spawn creates a new session; branch copies the lineage of an existing session,',
     'goal is delivered as that session\'s first message, and model cannot be set at',
     'creation time (it belongs to a request header, not to the session).',
+    'notify pushes a client notification event (with title, text, optional level=info|warn|urgent and sessionId).',
     'This tool never returns the pairing token and never executes another Host tool.',
   ].join(' ');
 }
@@ -51,6 +52,8 @@ function outputSchema() {
       created: { type: 'boolean' },
       title: { type: 'string' },
       parentSession: { oneOf: [{ type: 'string' }, { type: 'null' }] },
+      notificationId: { type: 'string' },
+      seq: { type: 'integer' },
       warnings: { type: 'array', items: { type: 'string' } },
       error: { type: 'string' },
     },
@@ -96,6 +99,12 @@ function renderResult(action, value) {
     for (const warning of warnings) lines.push(`警告：${String(warning)}`);
     return lines.join('\n');
   }
+  if (action === 'notify') {
+    lines.push(`notificationId: ${String(value.notificationId ?? '')}`);
+    if (typeof value.title === 'string' && value.title !== '') lines.push(`title: ${value.title}`);
+    if (typeof value.sessionId === 'string' && value.sessionId !== '') lines.push(`sessionId: ${value.sessionId}`);
+    return lines.join('\n');
+  }
   return lines.join('\n');
 }
 
@@ -136,7 +145,7 @@ export function createPrtsOmniTool(options) {
       properties: {
         action: {
           type: 'string',
-          enum: ['list_sessions', 'send', 'interrupt', 'spawn'],
+          enum: ['list_sessions', 'send', 'interrupt', 'spawn', 'notify'],
           description: 'Which bridge operation to perform.',
         },
         sessionId: {
@@ -145,7 +154,12 @@ export function createPrtsOmniTool(options) {
         },
         text: {
           type: 'string',
-          description: 'Message text for send. Required when action is send.',
+          description: 'Message or notification text. Required when action is send or notify.',
+        },
+        level: {
+          type: 'string',
+          enum: ['info', 'warn', 'urgent'],
+          description: 'For notify: severity level (info, warn, urgent).',
         },
         interrupt: {
           type: 'boolean',
@@ -214,6 +228,25 @@ export function createPrtsOmniTool(options) {
                 goal: typeof args?.goal === 'string' ? args.goal : undefined,
               })),
             };
+          case 'notify': {
+            const text = typeof args?.text === 'string' ? args.text : '';
+            if (text.trim() === '') return { ok: false, action, error: 'text 必填且不能为空白' };
+            const notif = adapter.pushNotification(ctx, {
+              title: typeof args?.title === 'string' ? args.title : undefined,
+              text,
+              level: typeof args?.level === 'string' ? args.level : undefined,
+              sessionId: typeof args?.sessionId === 'string' ? args.sessionId : undefined,
+              agentId,
+            });
+            return {
+              ok: true,
+              action,
+              notificationId: notif.notificationId,
+              seq: notif.seq,
+              title: notif.title,
+              sessionId: notif.sessionId || undefined,
+            };
+          }
           default:
             return { ok: false, action, error: `未知动作 "${action}"` };
         }

@@ -30,6 +30,8 @@ export interface SessionSettings {
   readonly maxParallel?: number
   /** Forced wait mode for orch_run in this session; undefined = per-call/model choice. */
   readonly waitMode?: 'await' | 'background'
+  /** Native subagent channel guard for this session; undefined = guard (default). */
+  readonly nativeGuard?: 'guard' | 'off'
   /** Ordered fallback subagent routes appended after the plugin routing fallbacks. */
   readonly fallbacks?: SessionRoute[]
   readonly hasOverride: boolean
@@ -44,6 +46,7 @@ interface StoredEntry {
   reasoningEffort?: string
   maxParallel?: number
   waitMode?: 'await' | 'background'
+  nativeGuard?: 'guard' | 'off'
   fallbacks?: SessionRoute[]
 }
 
@@ -82,6 +85,7 @@ export class SessionState {
         if (typeof entry['reasoningEffort'] === 'string' && entry['reasoningEffort'] !== '') stored.reasoningEffort = entry['reasoningEffort'];
         if (typeof entry['maxParallel'] === 'number' && Number.isInteger(entry['maxParallel']) && entry['maxParallel'] >= 1 && entry['maxParallel'] <= 8) stored.maxParallel = entry['maxParallel'];
         if (entry['waitMode'] === 'await' || entry['waitMode'] === 'background') stored.waitMode = entry['waitMode'];
+        if (entry['nativeGuard'] === 'guard' || entry['nativeGuard'] === 'off') stored.nativeGuard = entry['nativeGuard'];
         if (Array.isArray(entry['fallbacks'])) {
           const routes = entry['fallbacks'].map((item: unknown) => validRoute(item)).filter((item: SessionRoute | undefined): item is SessionRoute => item !== undefined);
           if (routes.length > 0) stored.fallbacks = routes.slice(0, 6);
@@ -131,6 +135,7 @@ export class SessionState {
       ...(entry.reasoningEffort !== undefined ? { reasoningEffort: entry.reasoningEffort } : {}),
       ...(entry.maxParallel !== undefined ? { maxParallel: entry.maxParallel } : {}),
       ...(entry.waitMode !== undefined ? { waitMode: entry.waitMode } : {}),
+      ...(entry.nativeGuard !== undefined ? { nativeGuard: entry.nativeGuard } : {}),
       ...(entry.fallbacks !== undefined ? { fallbacks: entry.fallbacks } : {}),
       hasOverride: true,
     };
@@ -194,6 +199,15 @@ export class SessionState {
     });
   }
 
+  setNativeGuard(sessionId: string, nativeGuard: 'guard' | 'off' | undefined): void {
+    this.update(sessionId, (entry) => {
+      const next = { ...entry };
+      if (nativeGuard === undefined) delete next.nativeGuard;
+      else next.nativeGuard = nativeGuard;
+      return next;
+    });
+  }
+
   setFallbacks(sessionId: string, fallbacks: SessionRoute[] | undefined): void {
     this.update(sessionId, (entry) => {
       const next = { ...entry };
@@ -206,5 +220,14 @@ export class SessionState {
 
   clear(sessionId: string): void {
     this.update(sessionId, () => ({}));
+  }
+
+  /**
+   * Every session with stored overrides, id-sorted, each with its effective
+   * settings — the Settings page's per-session list. Sessions with no entry
+   * (the default-disabled majority) are not listed.
+   */
+  list(): Array<{ sessionId: string; settings: SessionSettings }> {
+    return Object.keys(this.doc.sessions).sort().map((id) => ({ sessionId: id, settings: this.stateOf(id) }));
   }
 }

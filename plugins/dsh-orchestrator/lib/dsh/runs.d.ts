@@ -17,8 +17,15 @@ export declare function applyEvent(record: RunRecord, event: OrchestratorEvent):
 export declare class RunRegistry {
     private readonly live;
     private readonly finished;
-    private readonly finishedLimit;
+    private finishedLimit;
     constructor(finishedLimit?: number);
+    /**
+     * Retune the finished-run history ceiling (Settings page: history). Trims
+     * the in-memory tail immediately; the journal tier is never truncated.
+     */
+    setHistoryLimit(limit: number): void;
+    /** The finished-run history ceiling currently in force (Settings 页回显用，只读). */
+    get historyLimit(): number;
     /** Track one engine execution; call before awaiting the engine promise. */
     register(record: RunRecord, settled: Promise<RunRecord>, cancel: (reason?: string) => void): LiveRun;
     get(runId: string): LiveRun | undefined;

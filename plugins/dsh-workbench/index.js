@@ -125,6 +125,25 @@ const ACTIONS = [
     idleLabel: '已关闭',
     menu: { route: '/dsh-orchestrator/menu', label: '子代理设置' },
   },
+  // v15（2026-11-21 用户指令「在工具箱增加一个工具：当 dsh 抛出已达到输出 token 上限
+  // 回答被截断…时，若此工具启用则自动续推对话」）：输出截断自动续推。属主
+  // dsh-auto-continue。拨开 = 本会话启用：轮内输出达到 maxTokens 被截断（界面出现
+  // 「已达到输出 token 上限…发送"继续"可让模型接着输出」）时，属主自动把「继续」
+  // 作为用户消息投回本会话（经 sessionController.prompt，与人手发送同链路；goal 轮、
+  // 子代理默认跳过，连续次数有上限）。开关状态、实况与悬停提示全部来自属主
+  // /dsh-auto-continue/status；二级菜单是全局默认 / 子代理 / 连续上限 / 续推文本 /
+  // 立即续推一次。
+  {
+    id: 'auto-continue',
+    label: '自动续推',
+    description: '截断自动继续',
+    kind: 'switch',
+    route: '/dsh-auto-continue/action',
+    payload: (sessionId, enabled) => (typeof enabled === 'boolean' ? { sessionId, enabled } : { sessionId }),
+    runningLabel: '已启用',
+    idleLabel: '未启用',
+    menu: { route: '/dsh-auto-continue/menu', label: '续推设置' },
+  },
 ];
 const ENTRY_IDS = new Set(ENTRIES.map((entry) => entry.id));
 

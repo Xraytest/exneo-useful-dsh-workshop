@@ -80,4 +80,69 @@ describe('RunRegistry', () => {
       expect(registry.describe('missing')).toBeUndefined()
     })
   })
+
+  it('setHistoryLimit trims the finished tail immediately and clamps into 1..200', async () => {
+    const registry = new RunRegistry()
+    for (const id of ['r1', 'r2', 'r3', 'r4', 'r5']) {
+      const done = deferred<RunRecord>()
+      registry.register(record(id), done.promise, () => {})
+      done.resolve({ ...record(id), status: 'succeeded' })
+    }
+    await new Promise((resolve) => setTimeout(resolve, 10))
+    expect(registry.history().map((r) => r.id)).toEqual(['r5', 'r4', 'r3', 'r2', 'r1'])
+    registry.setHistoryLimit(3)
+    expect(registry.history().map((r) => r.id)).toEqual(['r5', 'r4', 'r3'])
+    registry.setHistoryLimit(2.7)
+    expect(registry.history().map((r) => r.id)).toEqual(['r5', 'r4'])
+    registry.setHistoryLimit(0)
+    expect(registry.history().map((r) => r.id)).toEqual(['r5'])
+    registry.setHistoryLimit(-5)
+    expect(registry.history().map((r) => r.id)).toEqual(['r5'])
+  })
+
+  it('clamps the constructor limit into 1..200', async () => {
+    const tiny = new RunRegistry(0)
+    for (const id of ['a', 'b', 'c']) {
+      const done = deferred<RunRecord>()
+      tiny.register(record(id), done.promise, () => {})
+      done.resolve({ ...record(id), status: 'failed' })
+    }
+    await new Promise((resolve) => setTimeout(resolve, 10))
+    expect(tiny.history(10).map((r) => r.id)).toEqual(['c'])
+
+    const capped = new RunRegistry(999)
+    for (let i = 0; i < 205; i += 1) {
+      const id = 'r' + String(i)
+      const done = deferred<RunRecord>()
+      capped.register(record(id), done.promise, () => {})
+      done.resolve({ ...record(id), status: 'succeeded' })
+    }
+    await new Promise((resolve) => setTimeout(resolve, 20))
+    expect(capped.history(300)).toHaveLength(200)
+    expect(capped.history(300)[0]?.id).toBe('r204')
+    expect(capped.history(300)[199]?.id).toBe('r5')
+  })
+
+  it('setHistoryLimit(500) also clamps to 200 so later settles cap the tail', async () => {
+    const registry = new RunRegistry(999)
+    for (let i = 0; i < 205; i += 1) {
+      const id = 'r' + String(i)
+      const done = deferred<RunRecord>()
+      registry.register(record(id), done.promise, () => {})
+      done.resolve({ ...record(id), status: 'succeeded' })
+    }
+    await new Promise((resolve) => setTimeout(resolve, 20))
+    registry.setHistoryLimit(500)
+    for (let i = 205; i < 215; i += 1) {
+      const id = 'r' + String(i)
+      const done = deferred<RunRecord>()
+      registry.register(record(id), done.promise, () => {})
+      done.resolve({ ...record(id), status: 'succeeded' })
+    }
+    await new Promise((resolve) => setTimeout(resolve, 20))
+    // 若 500 未被钳成 200，这里会是 210
+    expect(registry.history(300)).toHaveLength(200)
+    expect(registry.history(300)[0]?.id).toBe('r214')
+    expect(registry.history(300)[199]?.id).toBe('r15')
+  })
 })

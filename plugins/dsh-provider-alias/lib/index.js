@@ -1,5 +1,6 @@
 import { launchEnvironmentOf } from "@deepseek-ai/dsh-launch-environment";
-import { INVALID_CREDENTIAL_CODE, LlmError, RetryPolicySchema, assertUsableApiKey, attributionHeaders, normalizeApiKey, resolveImageAttachmentAccess, resolveRetryPolicy } from "@deepseek-ai/dsh-llm";
+import { INVALID_CREDENTIAL_CODE, LlmError, RetryPolicySchema, attributionHeaders, resolveImageAttachmentAccess, resolveRetryPolicy } from "@deepseek-ai/dsh-llm";
+import { assertUsableApiKey, normalizeApiKey } from "./api-key.js";
 import { PiAiAdapter } from "@deepseek-ai/dsh-llm-pi-ai";
 import { deepEqualJson } from "@deepseek-ai/dsh-util-values";
 import { MAX_TIMER_DELAY_MS } from "@deepseek-ai/dsh-timeout";

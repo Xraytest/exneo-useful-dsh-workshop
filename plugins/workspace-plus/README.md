@@ -7,7 +7,7 @@
 
 ## 它解决什么
 
-DSH 原生模型里，每个会话只有**一个**工作目录（cwd）：`workingDirectory.get(session)` 返回单一绝对目录，相对路径都相对它解析；`resolveWorkspacePath(cwd, path)` 对绝对路径原样返回。跨多个目录协作（例如 `<workspace>` 主仓 + `proj-a` + `proj-b`）时，模型只"看得见"cwd，需要你反复用绝对路径指点其它目录。
+DSH 原生模型里，每个会话只有**一个**工作目录（cwd）：`workingDirectory.get(session)` 返回单一绝对目录，相对路径都相对它解析；`resolveWorkspacePath(cwd, path)` 对绝对路径原样返回。跨多个目录协作（例如 `D:\WorkSpace` 主仓 + `mathbook` + `live2d_project`）时，模型只"看得见"cwd，需要你反复用绝对路径指点其它目录。
 
 WorkSpacePlus 在这一层之上加了一个**项目层**：把若干目录归为一个项目，告诉模型"这些目录是一个项目"，从而让模型自然地跨主/次要路径工作。
 
@@ -22,8 +22,8 @@ WorkSpacePlus 在这一层之上加了一个**项目层**：把若干目录归�
     {
       "id": "uuid",
       "name": "WorkSpace",
-      "primaryPath": "D:\\ProjRoot",          // 唯一主路径（锚点）
-      "secondaryPaths": ["D:\\ProjRoot\\proj-a", "D:\\ProjRoot\\proj-b"],
+      "primaryPath": "D:\\WorkSpace",          // 唯一主路径（锚点）
+      "secondaryPaths": ["D:\\WorkSpace\\mathbook", "D:\\WorkSpace\\live2d_project"],
       "pinned": false,
       "createdAt": 1730000000000,
       "updatedAt": 1730000000000
@@ -62,7 +62,7 @@ WorkSpacePlus 在这一层之上加了一个**项目层**：把若干目录归�
 
 ## 为何不 import `@deepseek-ai/*`
 
-profile 安装的 bundle 是一个被 link 到 `<workspace>\plugins\workspace-plus` 的目录；Node 对该目录内 `index.js` 的裸标识符解析只会向上走 `<workspace>\...`，**看不到** app.asar 内 Harness 安装的 `node_modules`。首版 `import { defineTool } from "@deepseek-ai/dsh-tools"` 因此激活失败（`ERR_MODULE_NOT_FOUND`）。故本插件：
+profile 安装的 bundle 是一个被 link 到 `D:\WorkSpace\projects\dsh\plugins\workspace-plus` 的目录；Node 对该目录内 `index.js` 的裸标识符解析只会向上走 `D:\WorkSpace\...`，**看不到** app.asar 内 Harness 安装的 `node_modules`。首版 `import { defineTool } from "@deepseek-ai/dsh-tools"` 因此激活失败（`ERR_MODULE_NOT_FOUND`）。故本插件：
 
 - 只用 `node:` 内建模块；
 - 不声明 `Config`（那会需要 `@deepseek-ai/schemastery`）；
@@ -150,38 +150,46 @@ node plugins/workspace-plus/_tmp/livegate.mjs   # 21 项：直连正在跑的 Ho
 用真实 `dsh` CLI（`resources\runtime\cli\bin\dsh.cmd`）建一个**隔离的 headless 沙盒 profile**，把插件装进去，确认它在最小化、受限（`sandbox-policy = workspace-write`）的组合里正常组合与执行：
 
 ```bash
-DSH="$LOCALAPPDATA/Programs/DeepSeek Harness/resources/runtime/cli/bin/dsh.cmd"
+DSH="C:/Users/cheng/AppData/Local/Programs/DeepSeek Harness/resources/runtime/cli/bin/dsh.cmd"
 # 1) 建隔离沙盒 profile（headless 模板），并确认插件已组合进去
 "$DSH" wspsandbox --from-default-profile headless --dump-config   # 见 "# == @local/workspace-plus"
 # 2) 把插件加入沙盒 profile
-"$DSH" plugin --profile wspsandbox add <workspace>/plugins/workspace-plus
+"$DSH" plugin --profile wspsandbox add D:/WorkSpace/projects/dsh/plugins/workspace-plus
 # 3) 逻辑自测（用 dsh 自带 node，隔离 home）
-"$LOCALAPPDATA/Programs/DeepSeek Harness/resources/runtime/bin/node" \
-  <workspace>/plugins/workspace-plus/selftest.mjs
+"C:/Users/cheng/AppData/Local/Programs/DeepSeek Harness/resources/runtime/bin/node" \
+  D:/WorkSpace/projects/dsh/plugins/workspace-plus/selftest.mjs
 ```
 
 - 组合验证：`--dump-config` 显示 `workspace-plus` 行进入 `wspsandbox` 树。
 - 真实执行：headless 模板禁用了账号/凭据，需模型密钥才能跑 agent；因此在**已登录的 live 组合**里起一个真实 subagent（持有 `project_*` 工具）、cwd 指向隔离沙盒工作区，跑完整 create→active→list→add→(错误用例)→set_primary→active→remove→delete→list  round-trip。实测 **10/10 PASS**，且全程不改磁盘文件、实时落库到 `~/.dsh/workspace-plus/projects.json`（测后该项目已删除，存储为空）。
-- 复用/清理：`wspsandbox` 是可复用的 WorkSpacePlus 沙盒；删除它 = 删 `%USERPROFILE%\.dsh\profiles\wspsandbox` 目录。
+- 复用/清理：`wspsandbox` 是可复用的 WorkSpacePlus 沙盒；删除它 = 删 `C:\Users\cheng\.dsh\profiles\wspsandbox` 目录。
 
 > 注意：本机另有一个用户自建的 `sandbox` profile（device-mesh 执行器模式，insidegate/step-5-preview），与 WorkSpacePlus 无关，请勿混用或删除。
 
 ## 安装 / 卸载
 
-**发布源（release source）= `Xraytest/exneo-useful-dsh-workshop` 仓库的 `plugins/workspace-plus/` 子目录**（MIT，public）：
+**当前发布源（release source）= GitHub 仓库**，已从本地 `link:` 切换为 git 源并装入本机 DSH（desktop profile）：
 
-- 目录：https://github.com/Xraytest/exneo-useful-dsh-workshop/tree/main/plugins/workspace-plus
-- 本机安装为本地 `link:` 依赖：`"@local/workspace-plus": "link:<workspace>/plugins/workspace-plus"`——开发副本即安装源，改完 `plugin_manager` disable→enable 即生效。
-- 安装产物：`~/.dsh/profiles/desktop/node_modules/@local/workspace-plus`（junction 指向开发副本）。
+- 仓库：https://github.com/Xraytest/dsh-workspace-plus （**private**，MIT）
+- profile 依赖记录：`"@local/workspace-plus": "git+https://github.com/Xraytest/dsh-workspace-plus.git"`
+- 安装产物：`~/.dsh/profiles/desktop/node_modules/@local/workspace-plus`（git 检出副本，非 junction）
 
-发布/更新流程：
+发布/更新流程（开发副本 `D:\WorkSpace\projects\dsh\plugins\workspace-plus` 即 git 工作区）：
 
 ```bash
-# 1) 改开发副本 <workspace>/plugins/workspace-plus → disable→enable 本机生效
-# 2) 把同一份源码同步进 workshop 仓库的 plugins/workspace-plus/ 并推送，
-#    市场索引（dsh-index.json / v1/plugins）随之重生成、pin 到新提交
+# 1) 本地改动 → 提交并推送（必要时先升 package.json 版本号）
+git -C "D:/WorkSpace/projects/dsh/plugins/workspace-plus" add -A
+git -C "D:/WorkSpace/projects/dsh/plugins/workspace-plus" commit -m "..."
+git -C "D:/WorkSpace/projects/dsh/plugins/workspace-plus" push
+
+# 2) 让本机 DSH 从 git 源重装（remove→install 才会加载新模块代）
+#    经 plugin_manager：remove_bundle @local/workspace-plus → install_bundle github:Xraytest/dsh-workspace-plus
 ```
 
-- 若从 `link:` 切换成 git/registry 源时重装报 `ERR_PNPM_EPERM ... rename ... -> node_modules\@local\workspace-plus`：是先存留的 junction 挡住了 rename，先 `cmd /c rmdir "%DSH_PROFILE_DIR%\node_modules\@local\workspace-plus"` 删掉这个 junction（不动源目录）再装。
+- `dsh-plugin-autoupdate` 会把该 bundle 识别为 **git 源**（显示远端 HEAD；git 源默认只报告、手动单个「更新」）。
+- 若重装报 `ERR_PNPM_EPERM ... rename ... -> node_modules\@local\workspace-plus`：是先存留的 `link:` junction 挡住了 rename，先 `cmd /c rmdir "%DSH_PROFILE_DIR%\node_modules\@local\workspace-plus"` 删掉这个 junction（不动源目录）再装。
+- github.com 在本机可能间歇性 `Connection was reset`；`git ls-remote` 重试即可，`gh auth setup-git` 已把 gh 凭据配给 git（私有仓库可克隆）。
+
+**离线热补丁（临时手段）**：安装产物是 git 检出副本，不是 junction。GitHub 不可达时，可以先把开发副本的 `index.js` / `client.js` / `package.json` 直接覆盖进 `~/.dsh/profiles/desktop/node_modules/@local/workspace-plus/`，重启应用即可生效；但这只是本机补丁——**任何 `pnpm install`（包括 `plugin_manager` 装/卸别的 bundle）都会把它覆盖回 git 提交**，正式发布仍须推送到仓库再重装。
 
 卸载：`plugin_manager remove_bundle @local/workspace-plus`。

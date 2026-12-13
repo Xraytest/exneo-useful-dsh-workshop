@@ -31,6 +31,28 @@ const MAX_EVENT_PAGE = 500;
 /** 单次拉取的消息条数上限。 */
 const MAX_MESSAGES = 500;
 
+/** 通知环形缓冲容量与字段限制。 */
+const MAX_NOTIFICATIONS = 200;
+const MAX_NOTIFICATION_TITLE = 200;
+const MAX_NOTIFICATION_BODY = 4000;
+const NOTIFICATION_LEVELS = new Set(['info', 'warn', 'urgent']);
+
+/** @type {WeakMap<object, { nextSeq: number, items: Array<Record<string, unknown>> }>} */
+const notificationStores = new WeakMap();
+const fallbackNotificationStore = { nextSeq: 1, items: [] };
+
+function getNotificationStore(ctx) {
+  if (ctx !== null && typeof ctx === 'object') {
+    let store = notificationStores.get(ctx);
+    if (store === undefined) {
+      store = { nextSeq: 1, items: [] };
+      notificationStores.set(ctx, store);
+    }
+    return store;
+  }
+  return fallbackNotificationStore;
+}
+
 /**
  * 安全取服务：拿不到就抛错（失败关闭）。
  *
@@ -117,6 +139,7 @@ export function describeSession(session, titleService) {
   return {
     id: String(session?.id ?? header.id ?? ''),
     title: titleOf(titleService, session),
+    ...(typeof session?.status === 'string' && session.status !== '' ? { status: session.status } : {}),
     createdAt: typeof header.createdAt === 'number' ? header.createdAt : undefined,
     cwd: typeof header.cwd === 'string' ? header.cwd : undefined,
     parentSession: typeof header.parentSession === 'string' ? header.parentSession : undefined,
@@ -477,4 +500,111 @@ export async function executeTool(ctx, name, args) {
   const callId = `prts-omni-${Date.now()}-${Math.random().toString(36).slice(2, 10)}`;
   const controller = new AbortController();
   return tools.execute({ callId, name, arguments: args, signal: controller.signal });
+}
+
+/**
+ * 写入一条智能体通知事件，供客户端轮询或 WebSocket 推送消费。
+ * @param {any} ctx
+ * @param {{ title?: string, body?: string, text?: string, level?: string, sessionId?: string, agentId?: string, category?: string }} input
+ * @returns {Record<string, unknown>}
+ */
+export function pushNotification(ctx, input = {}) {
+  const rawBody = typeof input.body === 'string' && input.body.trim() !== ''
+    ? input.body.trim()
+    : (typeof input.text === 'string' ? input.text.trim() : '');
+  if (rawBody === '') {
+    const error = /** @type {any} */ (new Error('通知正文 body/text 不能为空'));
+    error.status = 400;
+    throw error;
+  }
+  if (rawBody.length > MAX_NOTIFICATION_BODY) {
+    const error = /** @type {any} */ (new Error(`通知正文过长（上限 ${MAX_NOTIFICATION_BODY} 字符）`));
+    error.status = 400;
+    throw error;
+  }
+  const rawTitle = typeof input.title === 'string' ? input.title.trim() : '';
+  if (rawTitle.length > MAX_NOTIFICATION_TITLE) {
+    const error = /** @type {any} */ (new Error(`通知标题过长（上限 ${MAX_NOTIFICATION_TITLE} 字符）`));
+    error.status = 400;
+    throw error;
+  }
+  const rawLevel = typeof input.level === 'string' && input.level.trim() !== ''
+    ? input.level.trim().toLowerCase()
+    : 'info';
+  if (!NOTIFICATION_LEVELS.has(rawLevel)) {
+    const error = /** @type {any} */ (new Error(`不支持的通知级别 "${rawLevel}"（可选 info / warn / urgent）`));
+    error.status = 400;
+    throw error;
+  }
+  const sessionId = typeof input.sessionId === 'string' ? input.sessionId.trim().slice(0, 128) : '';
+  const agentId = typeof input.agentId === 'string' ? input.agentId.trim().slice(0, 128) : '';
+  const category = typeof input.category === 'string' && input.category.trim() !== ''
+    ? input.category.trim().slice(0, 48)
+    : 'agent';
+
+  const store = getNotificationStore(ctx);
+  const seq = store.nextSeq++;
+  const now = Date.now();
+  const id = `notif-${seq}-${now}`;
+  const title = rawTitle || 'PRTS 智能体通知';
+  const item = {
+    notificationId: id,
+    id,
+    seq,
+    title,
+    body: rawBody,
+    level: rawLevel,
+    sessionId,
+    agentId,
+    category,
+    createdAt: now,
+    time: new Date(now).toTimeString().slice(0, 8),
+  };
+  store.items.push(item);
+  if (store.items.length > MAX_NOTIFICATIONS) {
+    store.items.splice(0, store.items.length - MAX_NOTIFICATIONS);
+  }
+
+  if (sessionId !== '') {
+    try {
+      const targetSession = ctx?.get?.('sessions')?.get?.(sessionId);
+      if (targetSession && typeof targetSession.pushEvent === 'function') {
+        targetSession.pushEvent({
+          type: 'agent/notification',
+          role: 'system',
+          level: rawLevel === 'urgent' ? 'ERROR' : rawLevel.toUpperCase(),
+          text: `[${title}] ${rawBody}`,
+          data: { notificationId: id, severity: rawLevel, category },
+        });
+      }
+    } catch {
+      /* 会话不存在或只读时忽略附加事件，不影响通知渠道投递 */
+    }
+  }
+  return item;
+}
+
+/**
+ * 增量拉取智能体通知队列。
+ * @param {any} ctx
+ * @param {{ since?: number, limit?: number }} options
+ * @returns {{ notifications: Array<Record<string, unknown>>, fromSeq: number, nextSeq: number, total: number }}
+ */
+export function listNotifications(ctx, options = {}) {
+  const store = getNotificationStore(ctx);
+  const rawSince = Number(options.since ?? 0);
+  const since = Number.isFinite(rawSince) && rawSince >= 0 ? Math.floor(rawSince) : 0;
+  const rawLimit = Number(options.limit ?? 50);
+  const limit = Number.isFinite(rawLimit) && rawLimit > 0 ? Math.min(MAX_NOTIFICATIONS, Math.floor(rawLimit)) : 50;
+  const filtered = store.items.filter((item) => Number(item.seq) >= since);
+  const sliced = filtered.slice(0, limit);
+  const nextSeq = sliced.length > 0
+    ? Number(sliced[sliced.length - 1].seq) + 1
+    : Math.max(since, store.nextSeq);
+  return {
+    notifications: sliced,
+    fromSeq: since,
+    nextSeq,
+    total: store.items.length,
+  };
 }

@@ -18,6 +18,12 @@ const positiveInt = (value, fallback, max) => {
         return fallback;
     return Math.min(Math.floor(value), max);
 };
+/** Like positiveInt but 0 is a real value (maxReplans / maxPlanRepairs allow 0). */
+const nonNegativeInt = (value, fallback, max) => {
+    if (typeof value !== 'number' || !Number.isFinite(value) || value < 0)
+        return fallback;
+    return Math.min(Math.floor(value), max);
+};
 const normalizeRoute = (value) => {
     if (!isRecord(value))
         return undefined;
@@ -98,8 +104,8 @@ const normalizeDefaults = (value, base) => {
         maxAttempts: positiveInt(value['maxAttempts'], base.maxAttempts, 8),
         verify: typeof value['verify'] === 'boolean' ? value['verify'] : base.verify,
         maxParallel: positiveInt(value['maxParallel'], base.maxParallel, 16),
-        maxReplans: positiveInt(value['maxReplans'], base.maxReplans, 5),
-        maxPlanRepairs: positiveInt(value['maxPlanRepairs'], base.maxPlanRepairs, 5),
+        maxReplans: nonNegativeInt(value['maxReplans'], base.maxReplans, 5),
+        maxPlanRepairs: nonNegativeInt(value['maxPlanRepairs'], base.maxPlanRepairs, 5),
         synthesize: typeof value['synthesize'] === 'boolean' ? value['synthesize'] : base.synthesize,
         dependencyContextChars: positiveInt(value['dependencyContextChars'], base.dependencyContextChars, 100_000),
     };

@@ -17,7 +17,8 @@
           timeoutMs: 1200000
           maxAttempts: 2
           verify: false
-          maxParallel: 3
+          # 2026-11-21 用户指令「单并发」：出厂默认一次只跑一个 worker
+          maxParallel: 1
           maxReplans: 1
           maxPlanRepairs: 1
           synthesize: true

@@ -314,7 +314,7 @@ test('apply 注册 prts_omni 工具且 parameters 是标准 JSON Schema', async 
   assert.equal(typeof tool.parameters.properties, 'object');
   assert.ok(Array.isArray(tool.parameters.required));
   assert.deepEqual(tool.parameters.required, ['action']);
-  assert.deepEqual(tool.parameters.properties.action.enum, ['list_sessions', 'send', 'interrupt', 'spawn']);
+  assert.deepEqual(tool.parameters.properties.action.enum, ['list_sessions', 'send', 'interrupt', 'spawn', 'notify']);
   // 不允许残留作者方言：每个属性上不能有 required: true
   for (const [name, property] of Object.entries(tool.parameters.properties)) {
     assert.equal(property.required, undefined, `${name} 上不允许有 required`);
@@ -390,6 +390,13 @@ test('prts_omni 工具四个动作都能跑通', async () => {
 
   const interrupted = await tool.execute({ action: 'interrupt', sessionId: 'session-1' }, { agent: { id: 'root' } });
   assert.equal(interrupted.ok, true);
+
+  const notified = await tool.execute(
+    { action: 'notify', title: 'GPU Alert', text: 'Task finished', level: 'warn', sessionId: 'session-1' },
+    { agent: { id: 'root' } },
+  );
+  assert.equal(notified.ok, true);
+  assert.ok(notified.notificationId);
 
   const unknown = await tool.execute({ action: 'bogus' }, { agent: { id: 'root' } });
   assert.equal(unknown.ok, false);

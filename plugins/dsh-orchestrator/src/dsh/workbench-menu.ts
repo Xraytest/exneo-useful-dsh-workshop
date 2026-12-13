@@ -172,6 +172,18 @@ export function attachWorkbenchMenu(hub: WorkbenchMenuHub) {
         { value: 'background', label: '后台即回' },
       ],
     })
+    items.push({ kind: 'heading', text: '原生通道防护' })
+    items.push({
+      kind: 'select',
+      id: 'nativeGuard',
+      label: '误调处置',
+      hint: 'Orchestrator 开启时，不带显式 provider/model 的原生 subagent 调用默认拒绝并引导改用 orch_run。',
+      value: settings.nativeGuard ?? '',
+      options: [
+        { value: '', label: '防护（默认）' },
+        { value: 'off', label: '不干预' },
+      ],
+    })
 
     items.push({ kind: 'heading', text: '备选子代理（重试时按顺序回退）' })
     items.push({
@@ -275,6 +287,12 @@ export function attachWorkbenchMenu(hub: WorkbenchMenuHub) {
         const mode = String(value ?? '')
         if (mode !== '' && mode !== 'await' && mode !== 'background') throw menuError('不认识的等待模式：' + mode)
         state.setWaitMode(sessionId, mode === '' ? undefined : (mode as 'await' | 'background'))
+        return buildSpec(sessionId)
+      }
+      if (id === 'nativeGuard') {
+        const mode = String(value ?? '')
+        if (mode !== '' && mode !== 'off') throw menuError('不认识的处置模式：' + mode)
+        state.setNativeGuard(sessionId, mode === '' ? undefined : (mode as 'off'))
         return buildSpec(sessionId)
       }
       throw menuError('不认识的设置项：' + (id === '' ? '(空)' : id), 400)

@@ -22,8 +22,10 @@ import {
   executeTool,
   getSession,
   interruptSession,
+  listNotifications,
   listSessions,
   listTools,
+  pushNotification,
   readEvents,
   readMessages,
   sendMessage,
@@ -394,6 +396,22 @@ export function createBridge(options) {
   let poller = undefined;
   /** 已推送的事件条数（诊断用）。 */
   let pushedEvents = 0;
+  /** 已广播的最高通知序号 + 1，避免重复推给 WS 客户端。 */
+  let lastNotifSeq = 1;
+
+  /**
+   * 广播一条智能体通知给当前所有在线 WS 连接。
+   * @param {Record<string, unknown>} notification
+   */
+  const broadcastNotification = (notification) => {
+    const seq = Number(notification?.seq ?? 0);
+    if (seq >= lastNotifSeq) lastNotifSeq = seq + 1;
+    for (const connection of connections) {
+      if (connection.isClosed) continue;
+      const msgSeq = connection.sendTracked({ type: 'agent/notification', notification });
+      if (msgSeq !== null) pushedEvents += 1;
+    }
+  };
 
   /**
    * 某个会话消失时清掉它的订阅，并告知还挂在上面的连接。
@@ -515,6 +533,24 @@ export function createBridge(options) {
     handler: (params) => interruptSession(ctx, params.id),
   });
 
+  route('GET', `${ROUTE_PREFIX}/notifications`, {
+    handler: (_params, req) => {
+      const url = new URL(req.url ?? '/', 'http://localhost');
+      const since = Number(url.searchParams.get('since') ?? '0');
+      const limit = Number(url.searchParams.get('limit') ?? '50');
+      return listNotifications(ctx, { since, limit });
+    },
+  });
+
+  route('POST', `${ROUTE_PREFIX}/notifications`, {
+    handler: async (_params, req, res) => {
+      const body = await readJsonBody(req, res);
+      const notification = pushNotification(ctx, body);
+      broadcastNotification(notification);
+      return { ok: true, notification };
+    },
+  });
+
   route('GET', `${ROUTE_PREFIX}/tools`, {
     requiresToolExecution: true,
     handler: () => ({ tools: listTools(ctx) }),
@@ -610,6 +646,10 @@ export function createBridge(options) {
    */
   const pollEvents = () => {
     if (connections.size === 0) return;
+    const pendingNotifications = listNotifications(ctx, { since: lastNotifSeq, limit: 50 }).notifications;
+    for (const notification of pendingNotifications) {
+      broadcastNotification(notification);
+    }
     for (const [sessionId, set] of [...subscriptions]) {
       if (set.size === 0) {
         subscriptions.delete(sessionId);

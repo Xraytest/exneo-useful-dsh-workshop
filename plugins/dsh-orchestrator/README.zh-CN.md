@@ -35,7 +35,7 @@
       timeoutMs: 1200000        # 单次激活超时
       maxAttempts: 2
       verify: false             # 每个任务跑 critic
-      maxParallel: 3
+      maxParallel: 1        # 单并发（用户 2026-11-21 指令；想并行就调大或在会话菜单设并发上限）
       maxReplans: 1
       maxPlanRepairs: 1
       synthesize: true

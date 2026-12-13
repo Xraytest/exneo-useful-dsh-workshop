@@ -269,7 +269,7 @@ test('isLoopbackAddress 归一化判定', () => {
   for (const address of ['127.0.0.1', '::1', '7f00:1', '127.5.6.7', '127.0.0.1', '::ffff:127.0.0.1', '::ffff:127.9.9.9', '0:0:0:0:0:0:0:1', '7f00:0:1']) {
     assert.equal(isLoopbackAddress(address), true, `${address} 应判定为回环`);
   }
-  for (const address of ['', '0.0.0.0', '::', '203.0.113.5', '203.0.113.10', '::ffff:203.0.113.5', '2001:db8::1', 'localhost', '126.0.0.1', '128.0.0.1']) {
+  for (const address of ['', '0.0.0.0', '::', '10.0.0.5', '192.168.1.10', '::ffff:10.0.0.5', '2001:db8::1', 'localhost', '126.0.0.1', '128.0.0.1']) {
     assert.equal(isLoopbackAddress(address), false, `${address} 不应判定为回环`);
   }
   // isLoopbackRequest 走同一条归一化逻辑
@@ -800,4 +800,32 @@ test('stop() 之后不残留监听 handle（下一个事件循环 tick 后清空
     if (countListeners() <= before) return;
   }
   assert.fail(`stop() 之后仍残留 TCPServerWrap（before=${before}, after=${countListeners()}）`);
+});
+
+test('POST/GET /notifications 校验输入、记录队列并向 WS 推送 agent/notification', async () => {
+  const emptyBody = await request('/prts-omni/v1/notifications', { method: 'POST', body: { title: 'Empty', text: '   ' } });
+  assert.equal(emptyBody.status, 400);
+
+  const badLevel = await request('/prts-omni/v1/notifications', { method: 'POST', body: { text: 'msg', level: 'invalid' } });
+  assert.equal(badLevel.status, 400);
+
+  const created = await request('/prts-omni/v1/notifications', {
+    method: 'POST',
+    body: {
+      title: 'GPU 监控告警',
+      body: 'WorkCenter-Main 温度达到 85C',
+      level: 'urgent',
+      sessionId: 's-alpha',
+    },
+  });
+  assert.equal(created.status, 200);
+  assert.equal(created.json.ok, true);
+  assert.equal(created.json.notification.level, 'urgent');
+  assert.equal(created.json.notification.title, 'GPU 监控告警');
+
+  const listed = await request('/prts-omni/v1/notifications?since=0&limit=10');
+  assert.equal(listed.status, 200);
+  assert.equal(listed.json.notifications.length, 1);
+  assert.equal(listed.json.notifications[0].id, created.json.notification.id);
+  assert.equal(listed.json.nextSeq, created.json.notification.seq + 1);
 });

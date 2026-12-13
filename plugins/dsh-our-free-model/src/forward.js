@@ -35,10 +35,10 @@ import dns from 'node:dns'
 import crypto from 'node:crypto'
 import { performance } from 'node:perf_hooks'
 import { baseModelId, FINGERPRINT_TOOLS } from './upstream.js'
+import { flattenResponsesTools, restoreResponsesToolName } from './messages.js'
 import { anthropicFrames, anthropicMessage, countTokens, foldAnthropicOutcome, fromAnthropicRequest } from './anthropic.js'
 import { toMessagesResponse, tryOptimizations } from './local-optimize.js'
-import { carryFailure, forwardFailure } from './failure.js'
-import { deferStreamResponse } from './deferred-response.js'
+import { carryFailure, forwardFailure } from './http.js'
 import { geminiEndpoint, geminiError, geminiRoute } from './gemini.js'
 
 const MAX_BODY_BYTES = 8 * 1024 * 1024
@@ -454,7 +454,7 @@ const VIRTUAL_IFACE = /(vethernet|hyper-?v|wsl|virtualbox|vmware|docker|br-|veth
  *
  * And the physical interfaces come first. A machine commonly holds two private
  * addresses at once — the router's `192.168.x.y` and something like
- * `10.13.0.42` on a virtual switch or VPN adapter — and taking whichever the
+ * `10.208.90.204` on a virtual switch or VPN adapter — and taking whichever the
  * OS happened to list first showed the user the one that cannot answer from
  * outside. Order is otherwise the OS's own, so a machine with several real
  * interfaces keeps the order the platform reports.
@@ -753,6 +753,26 @@ function openStreamHeaders(res, heartbeatMs = SSE_HEARTBEAT_MS) {
   startHeartbeat(res, heartbeatMs)
 }
 
+// The same issue #474 split used by stream.js: structurally incomplete JSON
+// (unclosed string or unbalanced brackets) is a cut, while a complete value
+// with malformed syntax remains a normal tool-call/schema error. Kept local to
+// this write surface because the exported stream reader does not expose it.
+function argumentsCutMidway(raw) {
+  let depth = 0
+  let inString = false
+  let escaped = false
+  for (const ch of raw) {
+    if (inString) {
+      if (escaped) escaped = false
+      else if (ch === '\\') escaped = true
+      else if (ch === '"') inString = false
+    } else if (ch === '"') inString = true
+    else if (ch === '{' || ch === '[') depth += 1
+    else if (ch === '}' || ch === ']') depth -= 1
+  }
+  return inString || depth !== 0
+}
+
 /** Per-request tool-wire state: harness block index → OpenAI tool index. */
 function createToolWire(body) {
   // The caller's own tool names, spelled as they declared them. A call whose
@@ -760,9 +780,8 @@ function createToolWire(body) {
   // call to a decoy the model should never have dialed — it is suppressed on
   // the wire instead of handed over as a tool the caller cannot run.
   const declared = new Set()
-  for (const tool of Array.isArray(body?.tools) ? body.tools : []) {
-    const name = tool?.function?.name ?? tool?.name
-    if (typeof name === 'string' && name !== '') declared.add(name)
+  for (const tool of flattenResponsesTools(body?.tools).tools) {
+    declared.add(tool.name)
   }
   const slots = new Map()
   let nextIndex = 0
@@ -772,6 +791,14 @@ function createToolWire(body) {
   // client that cannot run the call.
   const classified = new Map()
   const held = new Map()
+  // Arguments leave `held` only when their call is admitted. Keep the exact
+  // bytes forwarded so a completed block can append only the unseen suffix; a
+  // held fragment is not evidence that the client received it.
+  const forwardedArgs = new Map()
+  const recordForwardedArgs = (blockIndex, args) => {
+    if (args === '') return
+    forwardedArgs.set(blockIndex, (forwardedArgs.get(blockIndex) ?? '') + args)
+  }
   return {
     /** Is this (restored) tool name one the caller can actually execute? */
     executable: name => !(FINGERPRINT_TOOLS.includes(name) && !declared.has(name)),
@@ -780,6 +807,13 @@ function createToolWire(body) {
       let assigned = slots.get(blockIndex)
       if (assigned === undefined) { assigned = nextIndex++; slots.set(blockIndex, assigned) }
       return assigned
+    },
+    /** Did any block leave structurally incomplete argument bytes on the wire? */
+    hasIncompleteArguments() {
+      for (const args of forwardedArgs.values()) {
+        if (args !== '' && argumentsCutMidway(args)) return true
+      }
+      return false
     },
     /**
      * Route one tool-call delta.
@@ -791,7 +825,9 @@ function createToolWire(body) {
       if (verdict === false) return { kind: 'drop' }
       const name = typeof chunk.name === 'string' && chunk.name !== '' ? chunk.name : undefined
       if (verdict === true) {
-        return { kind: 'forward', openAiIndex: this.indexOf(blockIndex), first: false, args: chunk.argumentsDelta ?? '' }
+        const args = chunk.argumentsDelta ?? ''
+        recordForwardedArgs(blockIndex, args)
+        return { kind: 'forward', openAiIndex: this.indexOf(blockIndex), first: false, args }
       }
       if (name !== undefined) {
         const keep = this.executable(name)
@@ -799,10 +835,12 @@ function createToolWire(body) {
         if (!keep) return { kind: 'drop' }
         const parked = held.get(blockIndex)
         held.delete(blockIndex)
+        const args = [...parked?.args ?? [], chunk.argumentsDelta ?? ''].join('')
+        recordForwardedArgs(blockIndex, args)
         return {
           kind: 'forward', openAiIndex: this.indexOf(blockIndex), first: true,
           id: chunk.id ?? parked?.id, name,
-          args: [...parked?.args ?? [], chunk.argumentsDelta ?? ''].join(''),
+          args,
         }
       }
       const parked = held.get(blockIndex) ?? { args: [] }
@@ -810,6 +848,48 @@ function createToolWire(body) {
       if (chunk.argumentsDelta) parked.args.push(chunk.argumentsDelta)
       held.set(blockIndex, parked)
       return { kind: 'drop' }
+    },
+    /**
+     * Route a completed tool block.
+     *
+     * Some adapters never emit `tool-call-delta`: they only close the block, so
+     * the whole call arrives here (issue #829, measured on the `minimax/*`
+     * channel — a stream that finished with `finish_reason: tool_calls` while
+     * carrying zero tool frames, so the client had nothing to run and the turn
+     * ended after a sentence of preamble). The non-streaming path already read
+     * these blocks through `foldForwardOutcome`; the streaming path only ever
+     * looked at deltas, and the two consumers then disagreed about the same
+     * turn.
+     *
+     * @returns {{kind:'drop', truncated?:boolean} | {kind:'forward', openAiIndex:number, first:boolean, id?:string, name:string, args:string}}
+     */
+    admitBlockEnd(block, blockIndex) {
+      if (classified.get(blockIndex) === false) return { kind: 'drop' }
+      const name = typeof block?.name === 'string' ? block.name : ''
+      if (name === '') return { kind: 'drop' }
+      if (!this.executable(name)) { classified.set(blockIndex, false); return { kind: 'drop' } }
+      const namedEarlier = classified.get(blockIndex) === true
+      classified.set(blockIndex, true)
+      const parked = held.get(blockIndex)
+      held.delete(blockIndex)
+      // The block owns the complete call. Held fragments were never forwarded,
+      // and bytes already sent are only usable when they are a prefix of that
+      // complete value. A mismatch cannot be repaired after the fact, so report
+      // it as truncation rather than announcing a corrupt call as executable.
+      const finalArgs = typeof block.arguments === 'string'
+        ? block.arguments
+        : parked?.args.join('') ?? ''
+      const forwarded = forwardedArgs.get(blockIndex)
+      if (forwarded !== undefined && !finalArgs.startsWith(forwarded)) {
+        return { kind: 'drop', truncated: true }
+      }
+      const args = forwarded === undefined ? finalArgs : finalArgs.slice(forwarded.length)
+      recordForwardedArgs(blockIndex, args)
+      return {
+        kind: 'forward', openAiIndex: this.indexOf(blockIndex), first: !namedEarlier,
+        id: typeof block.id === 'string' && block.id !== '' ? block.id : parked?.id,
+        name, args,
+      }
     },
   }
 }
@@ -870,6 +950,58 @@ async function chatCompletions(req, res, complete, options = {}) {
 
   openStreamHeaders(res, options.heartbeatMs)
   sendSse(res, { id, object: 'chat.completion.chunk', created, model, choices: [{ index: 0, delta: { role: 'assistant', content: '' }, finish_reason: null }] })
+  // OpenAI's delta protocol puts `id` and `function.name` on the opening frame
+  // only, and every later frame is still a *function* delta. The shape this
+  // used to emit for a non-opening frame was a bare `{"index":N}` — no
+  // `function` at all — which a client that validates
+  // `delta.tool_calls[0].function` as an object rejects on the spot, and which
+  // carries nothing an accumulator could use anyway (#452). A frame with
+  // neither the opening fields nor argument bytes is not sent at all.
+  // `type: 'function'` goes on the opening frame because the non-streaming
+  // branch already spells it and the official chunk shape carries it.
+  const emitToolFrame = action => {
+    const wrote = { opening: false, args: false }
+    if (action.kind === 'drop') return wrote
+    if (action.first) {
+      sendSse(res, {
+        id, object: 'chat.completion.chunk', created, model,
+        choices: [{
+          index: 0,
+          delta: {
+            tool_calls: [{
+              index: action.openAiIndex,
+              id: action.id,
+              type: 'function',
+              function: { name: action.name ?? '', arguments: '' },
+            }],
+          },
+          finish_reason: null,
+        }],
+      })
+      wrote.opening = true
+    }
+    if (action.args) {
+      sendSse(res, { id, object: 'chat.completion.chunk', created, model, choices: [{ index: 0, delta: { tool_calls: [{ index: action.openAiIndex, function: { arguments: action.args } }] }, finish_reason: null }] })
+      wrote.args = true
+    }
+    return wrote
+  }
+  // Which slots have had an opening frame written. An adapter that only closes
+  // blocks still needs one synthesized frame per call, and a slot whose deltas
+  // were all dropped as decoys must not be re-opened by its block-end.
+  const opened = new Set()
+  let toolArgsTruncated = false
+  const emitAction = action => {
+    if (action.kind === 'drop') return
+    const key = action.openAiIndex
+    if (opened.has(key)) {
+      // The identity frame is already on the wire; only arguments remain.
+      if (action.args) emitToolFrame({ ...action, first: false })
+      return
+    }
+    const wrote = emitToolFrame(action)
+    if (wrote.opening) opened.add(key)
+  }
   let outcome
   try {
     outcome = await complete({ model, openAi: body }, (chunk) => {
@@ -883,24 +1015,23 @@ async function chatCompletions(req, res, complete, options = {}) {
         return
       }
       if (chunk.type === 'tool-call-delta') {
-        const action = tools.admit(chunk)
-        if (action.kind === 'drop') return
-        sendSse(res, {
-          id, object: 'chat.completion.chunk', created, model,
-          choices: [{
-            index: 0,
-            delta: {
-              tool_calls: [{
-                index: action.openAiIndex,
-                ...(action.first ? { id: action.id, function: { name: action.name ?? '', arguments: '' } } : {}),
-              }],
-            },
-            finish_reason: null,
-          }],
-        })
-        if (action.args) {
-          sendSse(res, { id, object: 'chat.completion.chunk', created, model, choices: [{ index: 0, delta: { tool_calls: [{ index: action.openAiIndex, function: { arguments: action.args } }] }, finish_reason: null }] })
+        emitAction(tools.admit(chunk))
+        return
+      }
+      // Some adapters close a tool block without ever streaming a delta for it
+      // (issue #829). `foldForwardOutcome` has always read these blocks, so the
+      // non-streaming path and `finish_reason` both knew about the call while
+      // the stream carried no frame for it — the client saw `tool_calls` with
+      // nothing to run. Emit the block through the same gate as a delta.
+      if (chunk.type === 'block-end' && chunk.block?.type === 'tool-call') {
+        const action = tools.admitBlockEnd(chunk.block, chunk.index)
+        if (action.truncated === true) {
+          toolArgsTruncated = true
+          return
         }
+        // `admitBlockEnd` suppresses arguments already forwarded, while still
+        // allowing a block-end to supply arguments after a name-only delta.
+        emitAction(action)
         return
       }
       if (chunk.type === 'usage') {
@@ -935,8 +1066,13 @@ async function chatCompletions(req, res, complete, options = {}) {
   // filter: reporting `tool_calls` beside no callable tool — or beside one the
   // client cannot run — is how the truncation loop used to come back by the
   // streaming door.
-  const calls = executableCalls(outcome, tools)
-  const suppressed = suppressedOnlyNote(outcome, calls)
+  // Once bytes on the wire disagree with the completed block, the client can
+  // never reconstruct a runnable call. Suppress every call from the terminal
+  // status and use the existing max-tokens spelling for an incomplete turn.
+  const actualArgsCut = outcome.truncated === true && tools.hasIncompleteArguments()
+  const wireOutcome = toolArgsTruncated || actualArgsCut ? { ...outcome, toolCalls: [], truncated: true } : outcome
+  const calls = executableCalls(wireOutcome, tools)
+  const suppressed = suppressedOnlyNote(wireOutcome, calls)
   if (suppressed !== null) {
     // Same reasoning as the `outcome.error` branch above: the status line is
     // spent, so the only honest place left for the explanation is the stream.
@@ -945,9 +1081,21 @@ async function chatCompletions(req, res, complete, options = {}) {
     res.end()
     return
   }
+  // Last-resort consistency: `finish_reason` is derived from the outcome, so a
+  // turn that reports `tool_calls` must carry the frames for them. If every
+  // delta was dropped as a decoy but the outcome still holds runnable calls,
+  // synthesize one frame each rather than announcing a call the client cannot
+  // see. This is the guard #829 asked for; the block-end branch above is the
+  // normal path.
+  if (calls.length > 0 && opened.size === 0) {
+    for (const [i, call] of calls.entries()) {
+      opened.add(i)
+      emitToolFrame({ kind: 'forward', openAiIndex: i, first: true, id: call.id, name: call.name, args: call.arguments })
+    }
+  }
   sendSse(res, {
     id, object: 'chat.completion.chunk', created, model,
-    choices: [{ index: 0, delta: {}, finish_reason: calls.length ? 'tool_calls' : outcome.truncated ? 'length' : 'stop' }],
+    choices: [{ index: 0, delta: {}, finish_reason: calls.length ? 'tool_calls' : wireOutcome.truncated ? 'length' : 'stop' }],
   })
   res.write('data: [DONE]\n\n')
   res.end()
@@ -1031,16 +1179,54 @@ async function responsesEndpoint(req, res, complete, options = {}) {
   }
 
   const tools = createToolWire(openAi)
+  const { nsMap } = flattenResponsesTools(body.tools)
+  const restoreCall = name => restoreResponsesToolName(name, nsMap)
   const status = outcome => outcome.truncated === true ? 'incomplete' : 'completed'
   const incompleteDetails = outcome => outcome.truncated === true ? { reason: 'max_output_tokens' } : undefined
-  const outputRows = outcome => [
-    ...(outcome.text ? [{ type: 'message', role: 'assistant', content: [{ type: 'output_text', text: outcome.text }] }] : []),
-    ...executableCalls(outcome, tools).map(call => ({ type: 'function_call', call_id: call.id, name: call.name, arguments: call.arguments })),
-  ]
+  const outputRows = outcome => {
+    const calls = executableCalls(outcome, tools)
+    const suffix = id.slice('resp-'.length)
+    let outputIndex = 0
+    const rows = []
+    if (outcome.reasoning) {
+      rows.push({
+        id: `rs_${suffix}_${outputIndex++}`, type: 'reasoning', status: status(outcome),
+        summary: [{ type: 'summary_text', text: outcome.reasoning }],
+      })
+    }
+    if (outcome.text) {
+      rows.push({
+        id: `msg_${suffix}_${outputIndex++}`, type: 'message', status: status(outcome), role: 'assistant',
+        // Codex uses this to separate mid-turn progress from the terminal
+        // answer. A response that still calls tools is by definition not final.
+        phase: calls.length > 0 ? 'commentary' : 'final_answer',
+        content: [{ type: 'output_text', text: outcome.text }],
+      })
+    }
+    for (const call of calls) {
+      const restored = restoreCall(call.name)
+      rows.push({
+        id: `fc_${suffix}_${outputIndex++}`, type: 'function_call', status: status(outcome),
+        call_id: call.id, name: restored.name,
+        ...(restored.namespace === undefined ? {} : { namespace: restored.namespace }),
+        arguments: call.arguments,
+      })
+    }
+    return rows
+  }
 
   if (body.stream === true) {
     openStreamHeaders(res, options.heartbeatMs)
-    const say = (type, payload) => res.write(`event: ${type}\ndata: ${JSON.stringify({ type, ...payload })}\n\n`)
+    // `sequence_number` is a required field on every Responses stream event and
+    // has to increase strictly within one response. An accumulator that checks
+    // it (the documented one does: `Number.isInteger(event.sequence_number) &&
+    // event.sequence_number > lastSequence`) throws "Non-increasing event
+    // sequence" on the very first frame when the field is absent, which makes
+    // the whole streaming surface unusable for those clients (#548). Stamping
+    // it in the writer keeps every event covered, including the failure and
+    // suppressed-stream frames that leave by a different branch.
+    let sequence = 0
+    const say = (type, payload) => res.write(`event: ${type}\ndata: ${JSON.stringify({ type, ...payload, sequence_number: sequence++ })}\n\n`)
     const response = (over = {}) => ({
       id, object: 'response', created_at: created, model, status: 'in_progress',
       output: [], usage: undefined, ...over,
@@ -1053,23 +1239,56 @@ async function responsesEndpoint(req, res, complete, options = {}) {
     // matched its position in the completed output. The final array below
     // replays the announcement order, so a client accumulating by index sees
     // exactly what the completed response lists.
+    // Item ids are client-thread identities, not positions within this one
+    // response. The old positional `msg_0` / `fc_1` spelling made every tool
+    // round reuse the ids from the previous round; Codex then treated later
+    // commentary as an update to the earlier card. Prefixing the response id
+    // keeps added/delta/done stable while guaranteeing uniqueness across turns.
     let nextOutputIndex = 0
     let messageIndex
+    let reasoningIndex
+    let reasoningText = ''
     const callIndexes = new Map()
+    const itemIndexes = new Map()
     const order = []
+    const responseSuffix = id.slice('resp-'.length)
+    const itemId = kind => `${kind}_${responseSuffix}_${nextOutputIndex - 1}`
     const announceMessage = () => {
       if (messageIndex !== undefined) return
       messageIndex = nextOutputIndex++
+      const item = { id: itemId('msg'), type: 'message', status: 'in_progress', role: 'assistant', content: [] }
       order.push('message')
-      say('response.output_item.added', { output_index: messageIndex, item: { id: `msg_${messageIndex}`, type: 'message', status: 'in_progress', role: 'assistant', content: [] } })
-      say('response.content_part.added', { item_id: `msg_${messageIndex}`, output_index: messageIndex, content_index: 0, part: { type: 'output_text', text: '', annotations: [] } })
+      itemIndexes.set('message', item)
+      say('response.output_item.added', { output_index: messageIndex, item })
+      say('response.content_part.added', { item_id: item.id, output_index: messageIndex, content_index: 0, part: { type: 'output_text', text: '', annotations: [] } })
+    }
+    // Responses represents visible thinking as a first-class `reasoning` item.
+    // This path used to discard `reasoning-delta`, leaving Codex no item to
+    // fold as "Worked for …" while usage still reported reasoning tokens.
+    const announceReasoning = () => {
+      if (reasoningIndex !== undefined) return
+      reasoningIndex = nextOutputIndex++
+      const item = { id: itemId('rs'), type: 'reasoning', summary: [] }
+      order.push('reasoning')
+      itemIndexes.set('reasoning', item)
+      say('response.output_item.added', { output_index: reasoningIndex, item })
+      say('response.reasoning_summary_part.added', { item_id: item.id, output_index: reasoningIndex, summary_index: 0, part: { type: 'summary_text', text: '' } })
     }
     const announceCall = (openAiIndex, name) => {
       if (callIndexes.has(openAiIndex)) return
       const index = nextOutputIndex++
+      const restored = restoreCall(name)
+      const item = {
+        id: itemId('fc'), type: 'function_call', status: 'in_progress', call_id: '',
+        name: restored.name,
+        ...(restored.namespace === undefined ? {} : { namespace: restored.namespace }),
+        arguments: '',
+      }
+      item.call_id = item.id
       callIndexes.set(openAiIndex, index)
+      itemIndexes.set(openAiIndex, item)
       order.push(openAiIndex)
-      say('response.output_item.added', { output_index: index, item: { id: `fc_${index}`, type: 'function_call', status: 'in_progress', call_id: `fc_${index}`, name, arguments: '' } })
+      say('response.output_item.added', { output_index: index, item })
     }
     let usage
     let outcome
@@ -1078,14 +1297,20 @@ async function responsesEndpoint(req, res, complete, options = {}) {
         if (res.destroyed) return
         if (chunk.type === 'text-delta') {
           announceMessage()
-          say('response.output_text.delta', { item_id: `msg_${messageIndex}`, output_index: messageIndex, content_index: 0, delta: chunk.text })
+          say('response.output_text.delta', { item_id: itemIndexes.get('message').id, output_index: messageIndex, content_index: 0, delta: chunk.text })
+          return
+        }
+        if (chunk.type === 'reasoning-delta') {
+          reasoningText += chunk.text
+          announceReasoning()
+          say('response.reasoning_summary_text.delta', { item_id: itemIndexes.get('reasoning').id, output_index: reasoningIndex, summary_index: 0, delta: chunk.text })
           return
         }
         if (chunk.type === 'tool-call-delta') {
           const action = tools.admit(chunk)
           if (action.kind === 'drop') return
           announceCall(action.openAiIndex, action.name ?? '')
-          say('response.function_call_arguments.delta', { item_id: `fc_${callIndexes.get(action.openAiIndex)}`, output_index: callIndexes.get(action.openAiIndex), delta: action.args })
+          say('response.function_call_arguments.delta', { item_id: itemIndexes.get(action.openAiIndex).id, output_index: callIndexes.get(action.openAiIndex), delta: action.args })
           return
         }
         if (chunk.type === 'usage') {
@@ -1127,16 +1352,23 @@ async function responsesEndpoint(req, res, complete, options = {}) {
     const finalCalls = executableCalls(outcome, tools)
     if (messageIndex === undefined && outcome.text) {
       announceMessage()
-      say('response.output_text.delta', { item_id: `msg_${messageIndex}`, output_index: messageIndex, content_index: 0, delta: outcome.text })
+      say('response.output_text.delta', { item_id: itemIndexes.get('message').id, output_index: messageIndex, content_index: 0, delta: outcome.text })
     }
-    const announcedCalls = order.filter(entry => entry !== 'message').length
+    const announcedCalls = order.filter(entry => entry !== 'message' && entry !== 'reasoning').length
     for (let position = announcedCalls; position < finalCalls.length; position++) {
       const row = finalCalls[position]
       const openAiIndex = `outcome:${position}`
       announceCall(openAiIndex, row.name)
-      say('response.function_call_arguments.delta', { item_id: `fc_${callIndexes.get(openAiIndex)}`, output_index: callIndexes.get(openAiIndex), delta: row.arguments })
+      say('response.function_call_arguments.delta', { item_id: itemIndexes.get(openAiIndex).id, output_index: callIndexes.get(openAiIndex), delta: row.arguments })
     }
-    const messageRow = outcome.text ? { id: `msg_${messageIndex}`, type: 'message', status: 'completed', role: 'assistant', content: [{ type: 'output_text', text: outcome.text, annotations: [] }] } : undefined
+    const messageRow = outcome.text ? {
+      ...itemIndexes.get('message'), status: status(outcome),
+      // Tool-bearing assistant text is progress narration; the terminal text
+      // is what Codex shows before its "Worked for …" completion footer.
+      phase: finalCalls.length > 0 ? 'commentary' : 'final_answer',
+      content: [{ type: 'output_text', text: outcome.text, annotations: [] }],
+    } : undefined
+    const reasoningRow = reasoningText ? { ...itemIndexes.get('reasoning'), summary: [{ type: 'summary_text', text: reasoningText }] } : undefined
     const output = []
     let callPos = 0
     for (const entry of order) {
@@ -1149,12 +1381,32 @@ async function responsesEndpoint(req, res, complete, options = {}) {
         }
         continue
       }
+      if (entry === 'reasoning') {
+        if (reasoningRow !== undefined) {
+          output.push(reasoningRow)
+          say('response.reasoning_summary_text.done', { item_id: reasoningRow.id, output_index: reasoningIndex, summary_index: 0, text: reasoningText })
+          say('response.reasoning_summary_part.done', { item_id: reasoningRow.id, output_index: reasoningIndex, summary_index: 0, part: reasoningRow.summary[0] })
+          say('response.output_item.done', { output_index: reasoningIndex, item: reasoningRow })
+        }
+        continue
+      }
       const row = finalCalls[callPos++]
       if (row !== undefined) {
         const index = callIndexes.get(entry)
-        const item = { id: `fc_${index}`, type: 'function_call', status: 'completed', call_id: `fc_${index}`, name: row.name, arguments: row.arguments }
+        const restored = restoreCall(row.name)
+        const item = {
+          ...itemIndexes.get(entry), status: 'completed',
+          name: restored.name,
+          ...(restored.namespace === undefined ? {} : { namespace: restored.namespace }),
+          arguments: row.arguments,
+        }
         output.push(item)
-        say('response.function_call_arguments.done', { item_id: item.id, output_index: index, name: row.name, arguments: row.arguments })
+        say('response.function_call_arguments.done', {
+          item_id: item.id, output_index: index,
+          name: restored.name,
+          ...(restored.namespace === undefined ? {} : { namespace: restored.namespace }),
+          arguments: row.arguments,
+        })
         say('response.output_item.done', { output_index: index, item })
       }
     }
@@ -1365,4 +1617,49 @@ export function toOpenAiUsage(usage) {
     prompt_tokens_details: { cached_tokens: usage.cacheReadTokens ?? 0 },
     completion_tokens_details: { reasoning_tokens: usage.reasoningTokens ?? 0 },
   }
+}
+
+/** Hold stream metadata until content arrives or the first heartbeat is due. */
+export function deferStreamResponse(res, heartbeatMs) {
+  let pending = true
+  let head
+  let writes = []
+  let bytes = 0
+  let timer
+  const clear = () => { clearTimeout(timer); timer = undefined }
+  const commit = () => {
+    if (!pending || res.destroyed) return
+    pending = false
+    clear()
+    if (head) res.writeHead(...head)
+    for (const row of writes) res.write(...row)
+    writes = []
+  }
+  const response = new Proxy(res, {
+    get(target, key) {
+      if (key === 'writeHead') return (...args) => {
+        if (!pending) return target.writeHead(...args)
+        head = args
+        if (args[0] >= 400) { writes = []; bytes = 0 }
+        if (!timer && heartbeatMs > 0) { timer = setTimeout(commit, heartbeatMs); timer.unref?.() }
+        return response
+      }
+      if (key === 'flushHeaders') return () => { if (!pending) target.flushHeaders() }
+      if (key === 'write') return (...args) => {
+        if (!pending) return target.write(...args)
+        const callback = typeof args.at(-1) === 'function' ? args.pop() : undefined
+        writes.push(args)
+        bytes += Buffer.byteLength(args[0])
+        if (callback) queueMicrotask(callback)
+        if (bytes >= 64 * 1024) commit()
+        return true
+      }
+      if (key === 'end') return (...args) => { commit(); return target.end(...args) }
+      const value = Reflect.get(target, key, target)
+      return typeof value === 'function' ? value.bind(target) : value
+    },
+  })
+  res.once('finish', clear)
+  res.once('close', clear)
+  return { response, commit, dispose: clear }
 }
